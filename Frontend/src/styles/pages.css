@@ -1,0 +1,380 @@
+/* ---------- Find Jobs ---------- */
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 70px;
+  margin-top: 12px;
+  padding: 0 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.filter-bar__options {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.filter-bar__option {
+  background: none;
+  border: none;
+  padding: 0;
+  appearance: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.filter-bar__option:hover {
+  color: var(--ink);
+}
+
+.filter-bar__option.is-active {
+  color: var(--ink);
+}
+
+.job-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 530px);
+  gap: 30px;
+  margin-top: 40px;
+}
+
+@media (max-width: 1280px) {
+  .job-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.job-card {
+  height: 210px;
+  padding: 17px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.15s ease;
+}
+
+.job-card:hover {
+  border-color: #cfd0d6;
+}
+
+.job-card__category {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--brand);
+}
+
+.job-card__title {
+  margin-top: 22px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.job-card__meta {
+  margin-top: 9px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.job-card__figures {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.job-card__difficulty {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.job-card__budget {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--brand);
+}
+
+.job-card__action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.job-card__action .btn {
+  width: 145px;
+}
+
+/* ---------- Job Details ---------- */
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: 700px 380px;
+  gap: 30px;
+  margin-top: 12px;
+}
+
+@media (max-width: 1280px) {
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.panel--pad {
+  padding: 17px 20px 19px;
+}
+
+.detail-card__subtitle {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.detail-card__difficulty {
+  margin-top: 21px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--warning);
+}
+
+.detail-card__body {
+  margin-top: 30px;
+  min-height: 100px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.detail-card__fields {
+  margin-top: 36px;
+}
+
+.detail-card__row {
+  display: grid;
+  grid-template-columns: 300px 310px;
+  gap: 30px;
+  margin-top: 23px;
+}
+
+.detail-card__note {
+  margin-top: 33px;
+  font-size: 13px;
+  line-height: 24px;
+  color: var(--muted);
+}
+
+.offer-panel__helper {
+  margin-top: 22px;
+  min-height: 42px;
+  font-size: 12px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.offer-panel form {
+  margin-top: 18px;
+}
+
+.offer-panel__note {
+  margin-top: 21px;
+  font-size: 12px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.offer-panel .btn {
+  width: 100%;
+}
+
+/* ---------- Worker Profile ---------- */
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: 700px 370px;
+  gap: 40px;
+  margin-top: 12px;
+}
+
+@media (max-width: 1280px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.profile-card__body {
+  margin-left: 4px;
+}
+
+.profile-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 21px;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.profile-card__name {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.profile-card__badge {
+  margin-top: 5px;
+}
+
+.profile-card__fields {
+  display: grid;
+  grid-template-columns: 300px 310px;
+  gap: 26px;
+  margin-top: 42px;
+}
+
+.profile-card__fields + .profile-card__fields {
+  margin-top: 23px;
+}
+
+.profile-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 17px;
+}
+
+.profile-card__services {
+  margin-top: 23px;
+}
+
+.profile-card .notice {
+  margin-top: 20px;
+}
+
+.profile-card__save {
+  margin-top: 37px;
+}
+
+.profile-card__section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.reputation__score {
+  margin-top: 31px;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 58px;
+  color: var(--brand);
+}
+
+.reputation__scale {
+  margin-top: 2px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--warning);
+}
+
+.reputation__count {
+  margin-top: 21px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.reputation__review {
+  margin-top: 45px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink);
+}
+
+/* ---------- Login ---------- */
+
+.auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: var(--bg);
+}
+
+.auth__card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.auth__title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 30px;
+}
+
+.auth__subtitle {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.auth__form {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.auth__brand img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.auth__brand span {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}

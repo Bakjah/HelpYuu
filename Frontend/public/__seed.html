@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>seed</title>
+  </head>
+  <body>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      localStorage.setItem(
+        'helpyuu.session',
+        JSON.stringify({
+          id: 1,
+          name: 'Bagja Fadillah',
+          nim: '1301220002',
+          email: 'bagja@student.telkomuniversity.ac.id',
+          role: 'worker',
+          rating_avg: 4.8,
+        }),
+      );
+      window.location.replace(params.get('to') || '/worker/overview');
+    </script>
+  </body>
+</html>

@@ -1,0 +1,179 @@
+.app {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+/* ---------- Topbar ---------- */
+
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--topbar-h);
+  background: var(--surface);
+  z-index: 30;
+}
+
+/* The rule under the header starts where the sidebar ends, not under the logo. */
+.topbar::after {
+  content: '';
+  position: absolute;
+  left: var(--sidebar-w);
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--border);
+}
+
+.topbar__inner {
+  position: absolute;
+  left: 270px;
+  top: 19px;
+}
+
+.topbar__title {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.11px;
+}
+
+.topbar__subtitle {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.brand-logo {
+  position: fixed;
+  left: 61px;
+  top: 42px;
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  z-index: 31;
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar__nav {
+  padding-top: 101px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  width: 198px;
+  height: 42px;
+  margin-left: 16px;
+  padding-left: 18px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-item + .nav-item {
+  margin-top: 12px;
+}
+
+.nav-item:hover {
+  background: #f4f4f7;
+  color: var(--ink);
+}
+
+.nav-item.is-active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.nav-item.is-active:hover {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.nav-item.is-disabled {
+  cursor: default;
+  color: #a5a6ac;
+}
+
+.nav-item.is-disabled:hover {
+  background: transparent;
+  color: #a5a6ac;
+}
+
+.sidebar__footer {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 32px;
+}
+
+.sidebar__divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0 4px 8px;
+}
+
+.sidebar__logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 198px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sidebar__logout:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.sidebar__campus {
+  margin: 0 4px 84px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  color: var(--muted);
+}
+
+/* ---------- Main ---------- */
+
+.main {
+  margin-left: var(--sidebar-w);
+  padding-top: var(--topbar-h);
+  min-height: 100vh;
+}
+
+.main__content {
+  padding: 40px 60px 64px var(--gutter);
+  max-width: 1209px;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 24px;
+  }
+}
