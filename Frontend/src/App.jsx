@@ -34,6 +34,7 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
+        <Route path="/" element={<RoleApp />} />
         <Route path="/login" element={<Login />} />
         <Route path="/portal" element={<RoleApp />} />
         <Route path="/worker" element={<WorkerArea />}>
@@ -45,7 +46,7 @@ export default function App() {
           <Route path="work-history" element={<WorkHistory />} />
           <Route path="profile" element={<WorkerProfile />} />
         </Route>
-        <Route path="*" element={<Navigate to="/worker/overview" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>
   );
