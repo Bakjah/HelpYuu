@@ -10,7 +10,7 @@ import JobDetails from './pages/JobDetails';
 import WorkHistory from './pages/WorkHistory';
 import MyOffers from './pages/MyOffers';
 import WorkerProfile from './pages/WorkerProfile';
-import RoleApp from './pages/RoleApp';
+import LandingPage from './pages/LandingPage';
 
 function WorkerArea() {
   const { user } = useAuth();
@@ -34,9 +34,9 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<RoleApp />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/portal" element={<RoleApp />} />
+        <Route path="/portal" element={<LandingPage />} />
         <Route path="/worker" element={<WorkerArea />}>
           <Route index element={<Navigate to="/worker/overview" replace />} />
           <Route path="overview" element={<WorkerDashboard />} />
