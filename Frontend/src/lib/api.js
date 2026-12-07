@@ -46,6 +46,23 @@ async function request(path, { body, method = 'GET', ...options } = {}) {
   return payload;
 }
 
+async function requestBlob(path) {
+  const token = getToken();
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      Accept: 'image/*',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request to ${path} failed.`);
+  }
+
+  return response.blob();
+}
+
 const query = (params = {}) => {
   const search = new URLSearchParams(
     Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== ''),
@@ -84,6 +101,7 @@ export const api = {
 
   // Admin
   ktmVerifications: () => request('/admin/ktm-verifications'),
+  ktmPhoto: (userId) => requestBlob(`/admin/ktm-verifications/${userId}/photo`),
   updateKtmStatus: (userId, verificationStatus) =>
     request(`/admin/ktm-verifications/${userId}`, { method: 'PATCH', body: { verification_status: verificationStatus } }),
 };

@@ -36,6 +36,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware(EnsureRole::class.':admin')->group(function () {
         Route::get('/admin/ktm-verifications', [AdminKtmController::class, 'index']);
+        Route::get('/admin/ktm-verifications/{user}/photo', [AdminKtmController::class, 'photo']);
         Route::patch('/admin/ktm-verifications/{user}', [AdminKtmController::class, 'updateStatus']);
     });
 });

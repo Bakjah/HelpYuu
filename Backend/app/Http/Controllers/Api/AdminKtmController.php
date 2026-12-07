@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminKtmController extends Controller
 {
@@ -41,5 +43,12 @@ class AdminKtmController extends Controller
                 'verification_status' => $user->verification_status,
             ],
         ]);
+    }
+
+    public function photo(User $user): BinaryFileResponse
+    {
+        abort_if(! $user->ktm_path || ! Storage::disk('public')->exists($user->ktm_path), 404);
+
+        return response()->file(Storage::disk('public')->path($user->ktm_path));
     }
 }

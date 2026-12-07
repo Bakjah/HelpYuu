@@ -4,6 +4,61 @@ import { readStoredUser, writeStoredUser } from '../lib/session';
 
 const STORAGE_BASE = import.meta.env.VITE_STORAGE_URL || 'http://localhost:8000/storage';
 
+const KTM_BOX = {
+  width: 96,
+  height: 60,
+  borderRadius: 8,
+  background: 'var(--hy-canvas)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  fontSize: 11,
+  color: 'var(--hy-muted)',
+};
+
+function KtmPhoto({ user }) {
+  const [src, setSrc] = useState(null);
+  const [state, setState] = useState(user.ktm_path ? 'loading' : 'missing');
+
+  useEffect(() => {
+    if (!user.ktm_path) return undefined;
+
+    let active = true;
+    let objectUrl = null;
+
+    api.ktmPhoto(user.id)
+      .then((blob) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setSrc(objectUrl);
+        setState('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setSrc(`${STORAGE_BASE}/${user.ktm_path}`);
+        setState('fallback');
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [user.id, user.ktm_path]);
+
+  if (state === 'missing') return <div style={KTM_BOX}>No KTM</div>;
+  if (state === 'loading') return <div style={KTM_BOX}>Memuat…</div>;
+  if (state === 'failed') return <div style={KTM_BOX}>Gagal memuat</div>;
+
+  return (
+    <img
+      src={src}
+      alt={`KTM ${user.name}`}
+      onError={() => setState('failed')}
+      style={{ width: 96, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--hy-border)' }}
+    />
+  );
+}
+
 const SERVICES = [
   { num: '01', title: 'Antar Jemput', desc: 'People, food, and item pick-up' },
   { num: '02', title: 'Pengiriman', desc: 'Packages and documents' },
@@ -737,11 +792,7 @@ export default function App() {
                 {ktmUsers.map((u) => (
                   <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid var(--hy-border)', gap: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                      {u.ktm_path ? (
-                        <img src={`${STORAGE_BASE}/${u.ktm_path}`} alt={`KTM ${u.name}`} style={{ width: 96, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--hy-border)' }} />
-                      ) : (
-                        <div style={{ width: 96, height: 60, borderRadius: 8, background: 'var(--hy-canvas)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: 'var(--hy-muted)' }}>No KTM</div>
-                      )}
+                      <KtmPhoto user={u} />
                       <div>
                         <div style={{ fontWeight: 600 }}>{u.name} ({u.nim})</div>
                         <div style={{ fontSize: 13, color: 'var(--hy-muted)', marginTop: 2 }}>
