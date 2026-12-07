@@ -819,7 +819,6 @@ export default function App() {
             <section style={{ background: 'var(--hy-warm-bg)', padding: '68px 0' }}>
               <div className="hy-container" style={{ display: 'grid', gridTemplateColumns: '1.15fr 0.85fr', gap: 48, alignItems: 'center' }}>
                 <div>
-                  <span style={{ display: 'inline-block', background: 'var(--hy-soft-red)', color: 'var(--hy-red)', fontSize: 12, fontWeight: 600, padding: '5px 12px', borderRadius: 999, marginBottom: 18 }}>TELKOM UNIVERSITY COMMUNITY</span>
                   <h1 style={{ fontSize: 44, lineHeight: 1.15, fontWeight: 700, marginBottom: 16 }}>Need a <span style={{ color: 'var(--hy-red)' }}>trusted hand</span> on campus?</h1>
                   <p style={{ color: 'var(--hy-muted)', fontSize: 16, lineHeight: 1.6, marginBottom: 28, maxWidth: 480 }}>Find trusted student helpers for everyday tasks — from delivery and pick-up to room cleaning.</p>
                   <div style={{ display: 'flex', gap: 12 }}>
