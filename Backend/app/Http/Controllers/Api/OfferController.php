@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Offer;
+use App\Models\Payment;
 use App\Models\ServiceJob;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class OfferController extends Controller
 {
@@ -20,14 +23,13 @@ class OfferController extends Controller
         }
 
         $validated = $request->validate([
-            'worker_id' => ['required', 'exists:users,id'],
             'proposed_price' => ['required', 'integer', 'min:5000'],
             'message' => ['nullable', 'string', 'max:500'],
         ]);
 
         $offer = Offer::create([
             'service_job_id' => $job->id,
-            'worker_id' => $validated['worker_id'],
+            'worker_id' => $request->user()->id,
             'proposed_price' => $validated['proposed_price'],
             'message' => $validated['message'] ?? null,
             'status' => 'pending',
@@ -40,27 +42,55 @@ class OfferController extends Controller
         ], 201);
     }
 
-    public function accept(Offer $offer): JsonResponse
+    public function accept(Request $request, Offer $offer): JsonResponse
     {
-        $job = $offer->job;
-        if ($job->status !== 'open') {
+        $result = DB::transaction(function () use ($request, $offer): array {
+            $job = ServiceJob::query()->lockForUpdate()->findOrFail($offer->service_job_id);
+            if ($job->customer_id !== $request->user()->id) {
+                return ['error' => 'Anda tidak memiliki tugas ini.', 'code' => 403];
+            }
+
+            $lockedOffer = Offer::query()->lockForUpdate()->findOrFail($offer->id);
+            if ($lockedOffer->status !== 'accepted' && $job->status !== 'open') {
+                return ['error' => 'Penawaran untuk tugas ini sudah dipilih.', 'code' => 422];
+            }
+
+            if ($lockedOffer->status !== 'accepted') {
+                $lockedOffer->update(['status' => 'accepted']);
+                Offer::where('service_job_id', $job->id)
+                    ->where('id', '!=', $lockedOffer->id)
+                    ->update(['status' => 'rejected']);
+
+                $job->update(['status' => 'assigned']);
+            }
+
+            $payment = Payment::firstOrCreate(
+                ['offer_id' => $lockedOffer->id],
+                [
+                    'service_job_id' => $job->id,
+                    'midtrans_order_id' => 'HY-'.Str::uuid(),
+                    'amount' => $lockedOffer->proposed_price,
+                    'status' => 'pending',
+                ],
+            );
+
+            return [
+                'offer' => $lockedOffer->fresh(['worker:id,name']),
+                'payment' => $payment,
+            ];
+        });
+
+        if (isset($result['error'])) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Penawaran untuk tugas ini sudah dipilih.',
-            ], 422);
+                'message' => $result['error'],
+            ], $result['code']);
         }
-
-        $offer->update(['status' => 'accepted']);
-        Offer::where('service_job_id', $job->id)
-            ->where('id', '!=', $offer->id)
-            ->update(['status' => 'rejected']);
-
-        $job->update(['status' => 'assigned']);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Penawaran diterima. Silakan lanjutkan ke pembayaran.',
-            'data' => $offer->fresh(['job', 'worker:id,name']),
+            'data' => $result,
         ]);
     }
 }

@@ -1,0 +1,7 @@
+<svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Top H in Telkom Red -->
+  <path d="M22 10H31V24H49V10H58V35H49V31H31V35H22V10Z" fill="#C70A2D"/>
+  <path d="M49 10H58V35H49V10Z" fill="#99051F" fill-opacity="0.35"/>
+  <!-- Bottom Y in Muted Grey -->
+  <path d="M22 38H32C32 45 36 49 40 50C44 49 48 45 48 38H58C58 50 51 57 44 59V71H36V59C29 57 22 50 22 38Z" fill="#6D6E75"/>
+</svg>

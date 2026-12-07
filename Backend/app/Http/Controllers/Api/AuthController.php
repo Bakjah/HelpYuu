@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
@@ -64,9 +66,13 @@ class AuthController extends Controller
             ], 401);
         }
 
+        $token = Str::random(48);
+        Cache::put("auth_token_{$token}", $user->id, now()->addHours(12));
+
         return response()->json([
             'status' => 'success',
             'message' => 'Login berhasil.',
+            'token' => $token,
             'data' => [
                 'id' => $user->id,
                 'name' => $user->name,
