@@ -1,6 +1,27 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
+  --bg: #f7f7fa;
+  --surface: #ffffff;
+  --border: #e5e5eb;
+  --divider: #ededf0;
+  --ink: #212126;
+  --muted: #6e7078;
+  --brand: #c70a29;
+  --brand-strong: #a50822;
+  --brand-soft: #ffedf2;
+  --success: #1f8c57;
+  --success-soft: #e5f7ed;
+  --warning: #d6821a;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+
+  --sidebar-w: 231px;
+  --topbar-h: 82px;
+  --gutter: 39px;
+
   --hy-red: #C70A2D;
   --hy-deep-red: #99051F;
   --hy-soft-red: #FDEBED;
@@ -18,10 +39,16 @@
   padding: 0;
 }
 
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: var(--hy-ink);
-  background-color: var(--hy-white);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  background-color: var(--bg);
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
 }

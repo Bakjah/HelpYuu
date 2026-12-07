@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import './index.css';
+import { useCallback, useEffect, useState } from 'react';
+import { api, setToken as storeToken } from '../lib/api';
+import { readStoredUser, writeStoredUser } from '../lib/session';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 const STORAGE_BASE = import.meta.env.VITE_STORAGE_URL || 'http://localhost:8000/storage';
 
 const SERVICES = [
@@ -89,9 +89,8 @@ function loadMidtransSdk(clientKey, isProduction) {
 }
 
 export default function App() {
-  const [view, setView] = useState('landing'); // 'landing' | 'login' | 'register' | 'dashboard'
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState('');
+  const [user, setUser] = useState(readStoredUser);
+  const [view, setView] = useState(() => (readStoredUser() ? 'dashboard' : 'landing')); // 'landing' | 'login' | 'register' | 'dashboard'
   const [activeMenu, setActiveMenu] = useState('overview');
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
 
@@ -130,59 +129,61 @@ export default function App() {
   });
   const [offerForm, setOfferForm] = useState({ proposed_price: 20000, message: '' });
 
-  useEffect(() => {
-    if (view === 'dashboard' && user) {
-      if (!ROLE_MENUS[user.role]?.some((m) => m.id === activeMenu)) {
-        setActiveMenu('overview');
-      }
-      loadMarketplaceData();
-    }
-  }, [view, user]);
+  const menu = ROLE_MENUS[user?.role]?.some((m) => m.id === activeMenu) ? activeMenu : 'overview';
 
-  async function loadMarketplaceData() {
+  const loadMarketplaceData = useCallback(async () => {
     try {
-      const authHeaders = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
-      const extraRequest = user.role === 'worker'
-        ? fetch(`${API_BASE}/worker/active-jobs`, { headers: authHeaders })
-        : user.role === 'customer'
-          ? fetch(`${API_BASE}/payments`, { headers: authHeaders })
-          : Promise.resolve(null);
-      const [catRes, jobRes, extraRes] = await Promise.all([
-        fetch(`${API_BASE}/categories`),
-        fetch(`${API_BASE}/jobs${user.role === 'customer' ? `?customer_id=${user.id}` : '?status=open'}`, { headers: authHeaders }),
-        extraRequest,
+      const [catJson, jobJson, extraJson] = await Promise.all([
+        api.categories(),
+        api.jobs(
+          user.role === 'customer'
+            ? { customer_id: user.id }
+            : user.role === 'admin'
+              ? {}
+              : { status: 'open' },
+        ),
+        user.role === 'worker'
+          ? api.activeJobs()
+          : user.role === 'customer'
+            ? api.payments()
+            : Promise.resolve(null),
       ]);
-      const catJson = await catRes.json();
-      const jobJson = await jobRes.json();
+
       if (catJson.data) {
         setCategories(catJson.data.categories || []);
         setLocations(catJson.data.locations || []);
-        if (!jobForm.category_id && catJson.data.categories?.length) {
-          setJobForm((f) => ({
-            ...f,
-            category_id: catJson.data.categories[0].id,
-            location_id: catJson.data.locations[0]?.id || '',
-          }));
-        }
+        setJobForm((f) => (
+          f.category_id || !catJson.data.categories?.length
+            ? f
+            : {
+              ...f,
+              category_id: catJson.data.categories[0].id,
+              location_id: catJson.data.locations[0]?.id || '',
+            }
+        ));
       }
       if (jobJson.data) setJobs(jobJson.data);
 
-      if (extraRes) {
-        const extraJson = await extraRes.json();
-        if (!extraRes.ok) throw new Error(extraJson.message || 'Gagal memuat data dashboard.');
+      if (extraJson) {
         if (user.role === 'worker') setActiveJobs(extraJson.data || []);
         if (user.role === 'customer') setPayments(extraJson.data || []);
       }
 
       if (user.role === 'admin') {
-        const ktmRes = await fetch(`${API_BASE}/admin/ktm-verifications`, { headers: authHeaders });
-        const ktmJson = await ktmRes.json();
+        const ktmJson = await api.ktmVerifications();
         if (ktmJson.data) setKtmUsers(ktmJson.data);
       }
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Gagal memuat data dari server.' });
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Gagal memuat data dari server.' });
     }
-  }
+  }, [user]);
+
+  useEffect(() => {
+    if (view !== 'dashboard' || !user) return undefined;
+
+    const timer = setTimeout(() => loadMarketplaceData(), 0);
+    return () => clearTimeout(timer);
+  }, [view, user, loadMarketplaceData]);
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -193,23 +194,15 @@ export default function App() {
     }
 
     try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(loginForm),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setStatusMsg({ type: 'error', text: json.message || 'Email atau password salah.' });
-        return;
-      }
+      const json = await api.login(loginForm);
       setUser(json.data);
-      setToken(json.token || '');
+      storeToken(json.token || '');
+      writeStoredUser(json.data);
       setActiveMenu('overview');
       setView('dashboard');
       setStatusMsg({ type: '', text: '' });
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Tidak dapat terhubung ke server backend.' });
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Tidak dapat terhubung ke server backend.' });
     }
   }
 
@@ -232,20 +225,11 @@ export default function App() {
     });
 
     try {
-      const res = await fetch(`${API_BASE}/auth/register`, {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: formData,
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setStatusMsg({ type: 'error', text: json.message || 'Pendaftaran gagal. Periksa data Anda.' });
-        return;
-      }
+      const json = await api.register(formData);
       setStatusMsg({ type: 'success', text: json.message });
       setView('login');
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Tidak dapat terhubung ke server backend.' });
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Pendaftaran gagal. Periksa data Anda.' });
     }
   }
 
@@ -253,37 +237,20 @@ export default function App() {
     e.preventDefault();
     if (user.role !== 'customer') return;
     try {
-      const res = await fetch(`${API_BASE}/jobs`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...jobForm, customer_id: user.id }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setStatusMsg({ type: 'error', text: json.message || 'Gagal membuat tugas.' });
-        return;
-      }
+      const json = await api.createJob({ ...jobForm, customer_id: user.id });
       setStatusMsg({ type: 'success', text: json.message });
       setJobForm((f) => ({ ...f, title: '', description: '' }));
       setActiveMenu('my_jobs');
       loadMarketplaceData();
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Gagal membuat tugas.' });
     }
   }
 
   async function handleAcceptOffer(offerId) {
     if (user.role !== 'customer') return;
     try {
-      const res = await fetch(`${API_BASE}/offers/${offerId}/accept`, {
-        method: 'POST',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setStatusMsg({ type: 'error', text: json.message || 'Gagal menerima penawaran.' });
-        return;
-      }
+      const json = await api.acceptOffer(offerId);
       setStatusMsg({ type: 'success', text: json.message });
       if (json.data?.payment) {
         setPayments((current) => [
@@ -293,8 +260,8 @@ export default function App() {
         setActiveMenu('payments');
       }
       loadMarketplaceData();
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Gagal menerima penawaran.' });
     }
   }
 
@@ -302,12 +269,7 @@ export default function App() {
     setPaymentBusyId(paymentId);
     setStatusMsg({ type: '', text: '' });
     try {
-      const res = await fetch(`${API_BASE}/payments/${paymentId}/checkout`, {
-        method: 'POST',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Gagal menyiapkan pembayaran.');
+      const json = await api.checkout(paymentId);
 
       const { payment, snap_token: snapToken, client_key: clientKey, is_production: isProduction } = json.data;
       setPayments((current) => [
@@ -333,12 +295,7 @@ export default function App() {
   async function handleSyncPayment(paymentId, successMessage = '') {
     setPaymentBusyId(paymentId);
     try {
-      const res = await fetch(`${API_BASE}/payments/${paymentId}/sync`, {
-        method: 'POST',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || 'Gagal memeriksa pembayaran.');
+      const json = await api.syncPayment(paymentId);
 
       const updatedPayment = json.data;
       setPayments((current) => current.map((payment) => (
@@ -360,25 +317,11 @@ export default function App() {
 
   async function handleUpdateActiveJob(jobId, status) {
     try {
-      const res = await fetch(`${API_BASE}/worker/jobs/${jobId}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setStatusMsg({ type: 'error', text: json.message || 'Gagal memperbarui status tugas.' });
-        return;
-      }
-
+      const json = await api.updateWorkerJobStatus(jobId, status);
       setStatusMsg({ type: 'success', text: json.message });
       loadMarketplaceData();
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Gagal memperbarui status tugas.' });
     }
   }
 
@@ -386,39 +329,23 @@ export default function App() {
     e.preventDefault();
     if (user.role !== 'worker') return;
     try {
-      const res = await fetch(`${API_BASE}/jobs/${jobId}/offers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ ...offerForm, worker_id: user.id }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setStatusMsg({ type: 'error', text: json.message || 'Gagal mengirim penawaran.' });
-        return;
-      }
+      const json = await api.createOffer(jobId, offerForm);
       setStatusMsg({ type: 'success', text: json.message });
       setSelectedJob(null);
       loadMarketplaceData();
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Gagal terhubung ke server.' });
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Gagal mengirim penawaran.' });
     }
   }
 
   async function handleKtmDecision(targetUserId, decision) {
     if (user.role !== 'admin') return;
     try {
-      const res = await fetch(`${API_BASE}/admin/ktm-verifications/${targetUserId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ verification_status: decision }),
-      });
-      const json = await res.json();
-      if (res.ok) {
-        setStatusMsg({ type: 'success', text: json.message });
-        loadMarketplaceData();
-      }
-    } catch {
-      setStatusMsg({ type: 'error', text: 'Gagal memperbarui status KTM.' });
+      const json = await api.updateKtmStatus(targetUserId, decision);
+      setStatusMsg({ type: 'success', text: json.message });
+      loadMarketplaceData();
+    } catch (exception) {
+      setStatusMsg({ type: 'error', text: exception.message || 'Gagal memperbarui status KTM.' });
     }
   }
 
@@ -464,9 +391,9 @@ export default function App() {
                     border: 'none',
                     cursor: 'pointer',
                     fontSize: 14,
-                    fontWeight: activeMenu === m.id ? 600 : 500,
-                    background: activeMenu === m.id ? 'var(--hy-soft-red)' : 'transparent',
-                    color: activeMenu === m.id ? 'var(--hy-red)' : 'var(--hy-muted)',
+                    fontWeight: menu === m.id ? 600 : 500,
+                    background: menu === m.id ? 'var(--hy-soft-red)' : 'transparent',
+                    color: menu === m.id ? 'var(--hy-red)' : 'var(--hy-muted)',
                   }}
                 >
                   {m.label}
@@ -479,7 +406,13 @@ export default function App() {
             <button
               className="hy-btn-primary"
               style={{ width: '100%', marginBottom: 14 }}
-              onClick={() => { setUser(null); setView('landing'); setStatusMsg({ type: '', text: '' }); }}
+              onClick={() => {
+                setUser(null);
+                storeToken(null);
+                writeStoredUser(null);
+                setView('landing');
+                setStatusMsg({ type: '', text: '' });
+              }}
             >
               Log out
             </button>
@@ -539,7 +472,7 @@ export default function App() {
             </div>
 
             {/* CUSTOMER VIEWS */}
-            {user.role === 'customer' && activeMenu === 'overview' && (
+            {user.role === 'customer' && menu === 'overview' && (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 24 }}>
                   {SERVICES.map((s) => (
@@ -551,14 +484,14 @@ export default function App() {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20 }}>
                   <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Active tasks</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{jobs.length}</div></div>
-                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Offers received</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>0</div></div>
-                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Completed tasks</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>0</div></div>
-                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Average rating</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>4.9 / 5</div></div>
+                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Offers received</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{jobs.reduce((total, j) => total + (j.offers_count ?? 0), 0)}</div></div>
+                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Completed tasks</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{payments.filter((p) => p.status === 'paid').length}</div></div>
+                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Average rating</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{Number(user.rating_avg ?? 0).toFixed(1)} / 5</div></div>
                 </div>
               </>
             )}
 
-            {user.role === 'customer' && activeMenu === 'create_job' && (
+            {user.role === 'customer' && menu === 'create_job' && (
               <form onSubmit={handleCreateJob} className="hy-card" style={{ maxWidth: 620 }}>
                 <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Create a Job</h3>
                 <label className="hy-label">Task Title</label>
@@ -587,7 +520,7 @@ export default function App() {
               </form>
             )}
 
-            {user.role === 'customer' && activeMenu === 'my_jobs' && (
+            {user.role === 'customer' && menu === 'my_jobs' && (
               <div className="hy-card">
                 <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>My Jobs ({jobs.length})</h3>
                 {jobs.length === 0 ? (
@@ -631,7 +564,7 @@ export default function App() {
               </div>
             )}
 
-            {user.role === 'customer' && activeMenu === 'payments' && (
+            {user.role === 'customer' && menu === 'payments' && (
               <div className="hy-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 16 }}>
                   <div>
@@ -683,13 +616,13 @@ export default function App() {
             )}
 
             {/* WORKER VIEWS */}
-            {user.role === 'worker' && activeMenu === 'overview' && (
+            {user.role === 'worker' && menu === 'overview' && (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 24 }}>
                   <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Available jobs</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{jobs.length}</div></div>
-                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Active tasks</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>02</div></div>
-                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Completed jobs</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>36</div></div>
-                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Your rating</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>4.8 / 5</div></div>
+                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Active tasks</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{activeJobs.length}</div></div>
+                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Completed jobs</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{activeJobs.filter((j) => j.status === 'completed' || j.status === 'paid').length}</div></div>
+                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Your rating</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{Number(user.rating_avg ?? 0).toFixed(1)} / 5</div></div>
                 </div>
                 <div className="hy-card">
                   <h3 style={{ fontSize: 17, fontWeight: 700, marginBottom: 12 }}>Jobs that match you</h3>
@@ -705,7 +638,7 @@ export default function App() {
               </>
             )}
 
-            {user.role === 'worker' && activeMenu === 'find_jobs' && (
+            {user.role === 'worker' && menu === 'find_jobs' && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
                 {jobs.map((j) => (
                   <div key={j.id} className="hy-card">
@@ -727,7 +660,7 @@ export default function App() {
               </div>
             )}
 
-            {user.role === 'worker' && activeMenu === 'active_jobs' && (
+            {user.role === 'worker' && menu === 'active_jobs' && (
               <div className="hy-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, marginBottom: 16 }}>
                   <div>
@@ -776,12 +709,12 @@ export default function App() {
             )}
 
             {/* ADMIN VIEWS */}
-            {user.role === 'admin' && activeMenu === 'overview' && (
+            {user.role === 'admin' && menu === 'overview' && (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, marginBottom: 24 }}>
                   <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Total students</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{ktmUsers.length}</div></div>
                   <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Pending KTM</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{ktmUsers.filter((u) => u.verification_status === 'pending').length}</div></div>
-                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Open jobs</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{jobs.length}</div></div>
+                  <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Open jobs</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{jobs.filter((j) => j.status === 'open').length}</div></div>
                   <div className="hy-card"><div style={{ fontSize: 12, color: 'var(--hy-muted)' }}>Categories</div><div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>{categories.length}</div></div>
                 </div>
                 <div className="hy-card">
@@ -798,7 +731,7 @@ export default function App() {
               </>
             )}
 
-            {user.role === 'admin' && activeMenu === 'ktm' && (
+            {user.role === 'admin' && menu === 'ktm' && (
               <div className="hy-card">
                 <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>KTM Verification Queue</h3>
                 {ktmUsers.map((u) => (
@@ -827,7 +760,7 @@ export default function App() {
               </div>
             )}
 
-            {user.role === 'admin' && activeMenu === 'jobs' && (
+            {user.role === 'admin' && menu === 'jobs' && (
               <div className="hy-card">
                 <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Job Management ({jobs.length})</h3>
                 {jobs.map((j) => (
@@ -839,10 +772,10 @@ export default function App() {
               </div>
             )}
 
-            {!['overview', 'create_job', 'my_jobs', 'payments', 'find_jobs', 'active_jobs', 'ktm', 'jobs'].includes(activeMenu) && (
+            {!['overview', 'create_job', 'my_jobs', 'payments', 'find_jobs', 'active_jobs', 'ktm', 'jobs'].includes(menu) && (
               <div className="hy-card">
                 <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 8 }}>
-                  {allowedMenus.find((m) => m.id === activeMenu)?.label}
+                  {allowedMenus.find((m) => m.id === menu)?.label}
                 </h3>
               </div>
             )}

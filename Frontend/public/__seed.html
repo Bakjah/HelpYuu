@@ -7,18 +7,22 @@
   <body>
     <script>
       const params = new URLSearchParams(window.location.search);
-      localStorage.setItem(
-        'helpyuu.session',
-        JSON.stringify({
-          id: 1,
-          name: 'Bagja Fadillah',
-          nim: '1301220002',
-          email: 'bagja@student.telkomuniversity.ac.id',
-          role: 'worker',
-          rating_avg: 4.8,
+      const API = 'http://localhost:8000/api/v1';
+
+      fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          email: params.get('email') || 'dimas@student.telkomuniversity.ac.id',
+          password: 'password123',
         }),
-      );
-      window.location.replace(params.get('to') || '/worker/overview');
+      })
+        .then((response) => response.json())
+        .then((payload) => {
+          localStorage.setItem('helpyuu.token', payload.token);
+          localStorage.setItem('helpyuu.session', JSON.stringify(payload.data));
+          window.location.replace(params.get('to') || '/worker/overview');
+        });
     </script>
   </body>
 </html>

@@ -16,8 +16,8 @@ export default function Login() {
     setError('');
     setSubmitting(true);
     try {
-      await login(form);
-      navigate('/worker/overview', { replace: true });
+      const profile = await login(form);
+      navigate(profile?.role === 'worker' ? '/worker/overview' : '/portal', { replace: true });
     } catch (exception) {
       setError(exception.message);
     } finally {
