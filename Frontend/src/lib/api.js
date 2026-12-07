@@ -1,13 +1,40 @@
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
-async function request(path, { body, ...options } = {}) {
+const TOKEN_KEY = 'helpyuu.token';
+
+export const getToken = () => {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const setToken = (token) => {
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    /* storage unavailable — the session simply won't survive a reload */
+  }
+};
+
+async function request(path, { body, method = 'GET', ...options } = {}) {
+  const token = getToken();
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+
   const response = await fetch(`${API_BASE}${path}`, {
+    method,
     ...options,
     headers: {
       Accept: 'application/json',
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
   });
 
   const payload = await response.json().catch(() => null);
@@ -26,10 +53,37 @@ const query = (params = {}) => {
   return search ? `?${search}` : '';
 };
 
+/**
+ * Every frontend → backend call goes through here. The bearer token is attached
+ * automatically, so no screen ever has to remember to send it.
+ */
 export const api = {
+  // Auth
   login: (credentials) => request('/auth/login', { method: 'POST', body: credentials }),
+  register: (formData) => request('/auth/register', { method: 'POST', body: formData }),
+
+  // Marketplace
   categories: () => request('/categories'),
   jobs: (params) => request(`/jobs${query(params)}`),
   job: (id) => request(`/jobs/${id}`),
+  createJob: (job) => request('/jobs', { method: 'POST', body: job }),
+
+  // Offers
   createOffer: (jobId, offer) => request(`/jobs/${jobId}/offers`, { method: 'POST', body: offer }),
+  acceptOffer: (offerId) => request(`/offers/${offerId}/accept`, { method: 'POST' }),
+
+  // Worker
+  activeJobs: () => request('/worker/active-jobs'),
+  updateWorkerJobStatus: (jobId, status) =>
+    request(`/worker/jobs/${jobId}/status`, { method: 'PATCH', body: { status } }),
+
+  // Payments
+  payments: () => request('/payments'),
+  checkout: (paymentId) => request(`/payments/${paymentId}/checkout`, { method: 'POST' }),
+  syncPayment: (paymentId) => request(`/payments/${paymentId}/sync`, { method: 'POST' }),
+
+  // Admin
+  ktmVerifications: () => request('/admin/ktm-verifications'),
+  updateKtmStatus: (userId, verificationStatus) =>
+    request(`/admin/ktm-verifications/${userId}`, { method: 'PATCH', body: { verification_status: verificationStatus } }),
 };

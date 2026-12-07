@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../lib/api';
-import { useAuth } from '../context/AuthContext';
 import { useWorkerData } from '../hooks/useWorkerData';
 import { withDemoMeta } from '../lib/derive';
 import PageHeader from '../components/ui/PageHeader';
@@ -9,7 +8,6 @@ import { budgetRange, difficultyLabel } from '../lib/format';
 
 export default function JobDetails() {
   const { id } = useParams();
-  const { user } = useAuth();
   const { snapshot, refresh } = useWorkerData();
   const [fetchedJob, setFetchedJob] = useState(null);
   const [price, setPrice] = useState('');
@@ -46,7 +44,6 @@ export default function JobDetails() {
 
     try {
       await api.createOffer(job.id, {
-        worker_id: user.id,
         proposed_price: Number(price),
       });
       setStatus({ type: 'success', text: 'Your offer has been sent.' });
