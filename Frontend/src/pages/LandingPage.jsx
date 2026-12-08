@@ -46,8 +46,8 @@ export default function LandingPage() {
             <a href="#services">Services</a>
             <a href="#how">How it works</a>
             <Link to="/register">For workers</Link>
-            <Link className="btn btn--primary" to={destination}>
-              {user ? 'Open dashboard' : 'Log in'}
+            <Link className="btn btn--primary" to="/login">
+              Log in
             </Link>
           </nav>
         </div>

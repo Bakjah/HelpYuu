@@ -17,7 +17,8 @@ export default function Login() {
     setSubmitting(true);
     try {
       const profile = await login(form);
-      navigate(`/portal/${profile?.role ?? 'customer'}`, { replace: true });
+      const role = profile?.role ?? 'customer';
+      navigate(`/portal/${role}/overview`, { replace: true });
     } catch (exception) {
       setError(exception.message);
     } finally {
