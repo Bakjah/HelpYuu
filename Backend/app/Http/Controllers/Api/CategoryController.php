@@ -14,7 +14,9 @@ class CategoryController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
-                'categories' => Category::orderBy('id')->get(['id', 'name', 'slug', 'description']),
+                'categories' => Category::orderBy('id')->get([
+                    'id', 'name', 'slug', 'description', 'base_price', 'min_price', 'max_price',
+                ]),
                 'locations' => CampusLocation::orderBy('id')->get(['id', 'name', 'code', 'latitude', 'longitude']),
             ],
         ]);

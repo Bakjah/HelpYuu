@@ -34,6 +34,60 @@ export const OFFER_STATUS_LABEL = {
 
 export const offerStatusLabel = (value) => OFFER_STATUS_LABEL[value] ?? 'Waiting response';
 
+export const CUSTOMER_OFFER_STATUS_LABEL = {
+  pending: 'Awaiting your decision',
+  countered: 'Waiting for helper',
+  accepted: 'Accepted',
+  rejected: 'Rejected',
+};
+
+export const customerOfferStatusLabel = (value) =>
+  CUSTOMER_OFFER_STATUS_LABEL[value] ?? 'Awaiting your decision';
+
+export const JOB_STATUS_LABEL = {
+  open: 'Open',
+  negotiating: 'Choosing helper',
+  accepted: 'Accepted',
+  in_progress: 'In progress',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+export const jobStatusLabel = (value) => JOB_STATUS_LABEL[value] ?? '—';
+
+export const JOB_STATUS_TONE = {
+  open: 'badge--success',
+  negotiating: 'badge--brand',
+  accepted: 'badge--brand',
+  in_progress: 'badge--brand',
+  completed: 'badge--muted',
+  cancelled: 'badge--muted',
+};
+
+export const PAYMENT_STATUS_LABEL = {
+  pending: 'Waiting for payment',
+  paid: 'Paid',
+  failed: 'Failed',
+  expired: 'Expired',
+};
+
+export const paymentStatusLabel = (value) => PAYMENT_STATUS_LABEL[value] ?? '—';
+
+export const PAYMENT_STATUS_TONE = {
+  pending: 'badge--brand',
+  paid: 'badge--success',
+  failed: 'badge--muted',
+  expired: 'badge--muted',
+};
+
+export const MY_JOB_TABS = [
+  { key: 'finding_helper', label: 'Finding helper' },
+  { key: 'choosing_helper', label: 'Choosing helper' },
+  { key: 'active', label: 'Active' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'cancelled', label: 'Cancelled' },
+];
+
 export const formatDate = (value) => {
   if (!value) return '—';
   const date = new Date(value);

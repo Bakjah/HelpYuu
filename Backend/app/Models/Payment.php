@@ -12,6 +12,7 @@ class Payment extends Model
         'offer_id',
         'midtrans_order_id',
         'amount',
+        'method',
         'status',
         'snap_token',
         'paid_at',

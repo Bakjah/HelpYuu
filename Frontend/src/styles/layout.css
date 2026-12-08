@@ -43,6 +43,21 @@
   color: var(--muted);
 }
 
+.topbar__account {
+  position: absolute;
+  right: var(--gutter);
+  top: 26px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .brand-logo {
   position: fixed;
   left: 61px;

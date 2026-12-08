@@ -28,7 +28,7 @@ class AdminKtmController extends Controller
     public function updateStatus(Request $request, User $user): JsonResponse
     {
         $validated = $request->validate([
-            'verification_status' => ['required', Rule::in(['approved', 'rejected'])],
+            'verification_status' => ['required', Rule::in(['approved', 'rejected', 'pending'])],
         ]);
 
         $user->update([

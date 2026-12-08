@@ -15,12 +15,15 @@ class User extends Authenticatable
         'name',
         'email',
         'nim',
+        'phone',
         'password',
         'role',
         'ktm_path',
         'verification_status',
         'rating_avg',
         'rating_count',
+        'services',
+        'bio',
     ];
 
     protected $hidden = [
@@ -34,7 +37,21 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'rating_avg' => 'float',
+            'services' => 'array',
         ];
+    }
+
+    /**
+     * Recalculates the cached reputation from the reviews a worker actually received.
+     */
+    public function refreshReputation(): void
+    {
+        $reviews = $this->receivedReviews()->get(['rating']);
+
+        $this->forceFill([
+            'rating_avg' => $reviews->isEmpty() ? 0 : round($reviews->avg('rating'), 2),
+            'rating_count' => $reviews->count(),
+        ])->save();
     }
 
     public function postedJobs(): HasMany

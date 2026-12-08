@@ -28,6 +28,42 @@ class PaymentController extends Controller
         ]);
     }
 
+    /**
+     * The payment methods the platform offers, with what each one needs from the customer.
+     */
+    public function methods(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                [
+                    'value' => 'bank_transfer',
+                    'label' => 'Bank Transfer',
+                    'detail' => 'Virtual account dari bank pilihan Anda.',
+                    'requires_gateway' => true,
+                ],
+                [
+                    'value' => 'ewallet',
+                    'label' => 'E-Wallet',
+                    'detail' => 'GoPay, OVO, DANA, atau ShopeePay.',
+                    'requires_gateway' => true,
+                ],
+                [
+                    'value' => 'qris',
+                    'label' => 'QRIS',
+                    'detail' => 'Scan QRIS dari aplikasi pembayaran apa pun.',
+                    'requires_gateway' => true,
+                ],
+                [
+                    'value' => 'cash',
+                    'label' => 'Cash',
+                    'detail' => 'Bayar langsung ke worker, lalu konfirmasi di sini.',
+                    'requires_gateway' => false,
+                ],
+            ],
+        ]);
+    }
+
     public function checkout(Request $request, Payment $payment): JsonResponse
     {
         if (! $this->belongsToCustomer($payment, $request)) {
@@ -35,14 +71,6 @@ class PaymentController extends Controller
         }
 
         $payment->loadMissing(['job.customer', 'offer.worker']);
-        $serverKey = config('services.midtrans.server_key');
-        $clientKey = config('services.midtrans.client_key');
-        if (! $serverKey || ! $clientKey) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Midtrans belum dikonfigurasi. Isi MIDTRANS_SERVER_KEY dan MIDTRANS_CLIENT_KEY di Backend/.env.',
-            ], 503);
-        }
 
         if (in_array($payment->status, ['failed', 'expired'], true)) {
             $payment = Payment::create([
@@ -50,6 +78,7 @@ class PaymentController extends Controller
                 'offer_id' => $payment->offer_id,
                 'midtrans_order_id' => 'HY-'.Str::uuid(),
                 'amount' => $payment->amount,
+                'method' => $payment->method,
                 'status' => 'pending',
             ])->load(['job.customer', 'offer.worker']);
         } elseif ($payment->status !== 'pending') {
@@ -57,6 +86,50 @@ class PaymentController extends Controller
                 'status' => 'error',
                 'message' => 'Pembayaran ini sudah diselesaikan.',
             ], 422);
+        }
+
+        // The customer picks how they want to pay when they open checkout.
+        if ($request->filled('method')) {
+            $method = $request->string('method')->toString();
+
+            if (! in_array($method, ['bank_transfer', 'ewallet', 'qris', 'cash'], true)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Metode pembayaran tidak dikenal.',
+                ], 422);
+            }
+
+            if ($method !== $payment->method) {
+                // A different gateway means a different Midtrans session.
+                $payment->update([
+                    'method' => $method,
+                    'snap_token' => null,
+                ]);
+            }
+        }
+
+        // Cash is settled in person; there is no gateway session to open.
+        if ($payment->method === 'cash') {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Bayar secara tunai ke worker, lalu konfirmasi pembayaran Anda.',
+                'data' => [
+                    'payment' => $payment->fresh(['job:id,title,status', 'offer.worker:id,name']),
+                    'snap_token' => null,
+                    'client_key' => null,
+                    'is_production' => (bool) config('services.midtrans.is_production'),
+                    'requires_gateway' => false,
+                ],
+            ]);
+        }
+
+        $serverKey = config('services.midtrans.server_key');
+        $clientKey = config('services.midtrans.client_key');
+        if (! $serverKey || ! $clientKey) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Midtrans belum dikonfigurasi. Isi MIDTRANS_SERVER_KEY dan MIDTRANS_CLIENT_KEY di Backend/.env.',
+            ], 503);
         }
 
         if (! $payment->snap_token) {
@@ -115,6 +188,7 @@ class PaymentController extends Controller
                 'snap_token' => $payment->snap_token,
                 'client_key' => $clientKey,
                 'is_production' => (bool) config('services.midtrans.is_production'),
+                'requires_gateway' => true,
             ],
         ]);
     }
@@ -123,6 +197,13 @@ class PaymentController extends Controller
     {
         if (! $this->belongsToCustomer($payment, $request)) {
             return response()->json(['status' => 'error', 'message' => 'Pembayaran tidak ditemukan.'], 404);
+        }
+
+        if ($payment->method === 'cash') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pembayaran tunai dikonfirmasi secara manual.',
+            ], 422);
         }
 
         $serverKey = config('services.midtrans.server_key');
@@ -200,6 +281,38 @@ class PaymentController extends Controller
         return response()->json(['status' => 'success']);
     }
 
+    /**
+     * Cash payments are settled by the customer in the app, not by a gateway.
+     */
+    public function confirmCash(Request $request, Payment $payment): JsonResponse
+    {
+        if (! $this->belongsToCustomer($payment, $request)) {
+            return response()->json(['status' => 'error', 'message' => 'Pembayaran tidak ditemukan.'], 404);
+        }
+
+        if ($payment->method !== 'cash') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pembayaran ini bukan pembayaran tunai.',
+            ], 422);
+        }
+
+        if ($payment->status === 'paid') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pembayaran ini sudah dikonfirmasi.',
+            ], 422);
+        }
+
+        $payment->update(['status' => 'paid', 'paid_at' => now()]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Pembayaran tunai berhasil dikonfirmasi.',
+            'data' => $payment->fresh(['job:id,title,status', 'offer.worker:id,name']),
+        ]);
+    }
+
     private function belongsToCustomer(Payment $payment, Request $request): bool
     {
         return $payment->job()->where('customer_id', $request->user()->id)->exists();
@@ -230,10 +343,10 @@ class PaymentController extends Controller
         return DB::transaction(function () use ($payment, $status): Payment {
             $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             if ($lockedPayment->status !== 'paid') {
-                $lockedPayment->update(['status' => $status]);
-                if ($status === 'paid') {
-                    $lockedPayment->job()->update(['status' => 'paid']);
-                }
+                $lockedPayment->update([
+                    'status' => $status,
+                    'paid_at' => $status === 'paid' ? now() : null,
+                ]);
             }
 
             return $lockedPayment->fresh();
