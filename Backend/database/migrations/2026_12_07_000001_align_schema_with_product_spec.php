@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -17,12 +18,41 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('service_jobs', function (Blueprint $table) {
-            $table->string('schedule')->nullable()->after('description');
-            $table->string('route')->nullable()->after('schedule');
-            $table->string('estimated_duration')->nullable()->after('route');
-            $table->text('customer_note')->nullable()->after('estimated_duration');
-            $table->string('address_detail')->nullable()->after('customer_note');
+            if (! Schema::hasColumn('service_jobs', 'schedule')) {
+                $table->string('schedule')->nullable()->after('description');
+            }
+            if (! Schema::hasColumn('service_jobs', 'route')) {
+                $table->string('route')->nullable()->after('schedule');
+            }
+            if (! Schema::hasColumn('service_jobs', 'estimated_duration')) {
+                $table->string('estimated_duration')->nullable()->after('route');
+            }
+            if (! Schema::hasColumn('service_jobs', 'customer_note')) {
+                $table->text('customer_note')->nullable()->after('estimated_duration');
+            }
+            if (! Schema::hasColumn('service_jobs', 'address_detail')) {
+                $table->string('address_detail')->nullable()->after('customer_note');
+            }
         });
+
+        if (DB::table('service_jobs')->whereIn('status', ['assigned', 'paid'])->exists()) {
+            Schema::table('service_jobs', function (Blueprint $table) {
+                $table->enum('status', [
+                    'open',
+                    'assigned',
+                    'paid',
+                    'negotiating',
+                    'accepted',
+                    'in_progress',
+                    'completed',
+                    'cancelled',
+                ])->default('open')->change();
+            });
+
+            DB::table('service_jobs')
+                ->whereIn('status', ['assigned', 'paid'])
+                ->update(['status' => 'accepted']);
+        }
 
         Schema::table('service_jobs', function (Blueprint $table) {
             $table->enum('status', [
@@ -40,18 +70,28 @@ return new class extends Migration
         });
 
         Schema::table('users', function (Blueprint $table) {
-            $table->string('phone', 32)->nullable()->after('email');
-            $table->json('services')->nullable()->after('phone');
-            $table->text('bio')->nullable()->after('services');
+            if (! Schema::hasColumn('users', 'phone')) {
+                $table->string('phone', 32)->nullable()->after('email');
+            }
+            if (! Schema::hasColumn('users', 'services')) {
+                $table->json('services')->nullable()->after('phone');
+            }
+            if (! Schema::hasColumn('users', 'bio')) {
+                $table->text('bio')->nullable()->after('services');
+            }
         });
 
-        Schema::table('payments', function (Blueprint $table) {
-            $table->enum('method', ['bank_transfer', 'ewallet', 'qris', 'cash'])->default('ewallet')->after('amount');
-        });
+        if (! Schema::hasColumn('payments', 'method')) {
+            Schema::table('payments', function (Blueprint $table) {
+                $table->enum('method', ['bank_transfer', 'ewallet', 'qris', 'cash'])->default('ewallet')->after('amount');
+            });
+        }
 
-        Schema::table('reviews', function (Blueprint $table) {
-            $table->unique(['service_job_id', 'reviewer_id'], 'reviews_job_reviewer_unique');
-        });
+        if (! Schema::hasIndex('reviews', 'reviews_job_reviewer_unique')) {
+            Schema::table('reviews', function (Blueprint $table) {
+                $table->unique(['service_job_id', 'reviewer_id'], 'reviews_job_reviewer_unique');
+            });
+        }
     }
 
     public function down(): void
