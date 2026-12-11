@@ -2,6 +2,24 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
 const TOKEN_KEY = 'helpyuu.token';
 
+export const MAINTENANCE_MESSAGE = 'Maaf server kami sedang maintenance. Coba lagi beberapa saat lagi.';
+
+const OFFLINE_CODE = 'SERVER_UNREACHABLE';
+
+/**
+ * The backend being down looks different from a rejected request: the fetch
+ * never reaches the API, or a gateway answers with a 502. Both mean the user
+ * cannot do anything until the server is back.
+ */
+const unreachable = () => {
+  const error = new Error(MAINTENANCE_MESSAGE);
+  error.code = OFFLINE_CODE;
+
+  return error;
+};
+
+export const isUnreachable = (error) => error?.code === OFFLINE_CODE;
+
 export const getToken = () => {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -26,18 +44,28 @@ async function request(path, { body, method = 'GET', ...options } = {}) {
   const token = getToken();
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    method,
-    ...options,
-    headers: {
-      Accept: 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
-  });
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      ...options,
+      headers: {
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
+    });
+  } catch {
+    throw unreachable();
+  }
 
   const payload = await response.json().catch(() => null);
+
+  if (response.status >= 502) {
+    throw unreachable();
+  }
 
   if (!response.ok) {
     throw new Error(payload?.message || `Request to ${path} failed.`);
@@ -49,12 +77,22 @@ async function request(path, { body, method = 'GET', ...options } = {}) {
 async function requestBlob(path) {
   const token = getToken();
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      Accept: 'image/*',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        Accept: 'image/*',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  } catch {
+    throw unreachable();
+  }
+
+  if (response.status >= 502) {
+    throw unreachable();
+  }
 
   if (!response.ok) {
     throw new Error(`Request to ${path} failed.`);
@@ -86,6 +124,7 @@ export const api = {
 
   // Marketplace
   categories: () => request('/categories'),
+  health: () => request('/health'),
   jobs: (params) => request(`/jobs${query(params)}`),
   job: (id) => request(`/jobs/${id}`),
   createJob: (job) => request('/jobs', { method: 'POST', body: job }),
@@ -122,6 +161,15 @@ export const api = {
     request(`/payments/${paymentId}/checkout`, { method: 'POST', body: { method } }),
   syncPayment: (paymentId) => request(`/payments/${paymentId}/sync`, { method: 'POST' }),
   confirmCashPayment: (paymentId) => request(`/payments/${paymentId}/confirm-cash`, { method: 'POST' }),
+
+  // Chat
+  chatConversations: () => request('/chat/conversations'),
+  chatContacts: () => request('/chat/contacts'),
+  startChat: (serviceJobId, partnerId) =>
+    request('/chat/conversations', { method: 'POST', body: { service_job_id: serviceJobId, partner_id: partnerId } }),
+  chatConversation: (id) => request(`/chat/conversations/${id}`),
+  sendChatMessage: (id, body) => request(`/chat/conversations/${id}/messages`, { method: 'POST', body: { body } }),
+  markChatRead: (id) => request(`/chat/conversations/${id}/read`, { method: 'POST' }),
 
   // Admin
   ktmVerifications: () => request('/admin/ktm-verifications'),

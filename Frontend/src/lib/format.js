@@ -95,6 +95,36 @@ export const formatDate = (value) => {
   return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
+export const formatTime = (value) => {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+};
+
+/**
+ * How long a chat stays open, counted down to the minute.
+ */
+export const formatCountdown = (seconds) => {
+  const total = Math.max(0, Math.floor(Number(seconds ?? 0)));
+
+  if (total === 0) return 'Locked';
+
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    const rest = hours % 24;
+
+    return rest === 0 ? `${days}d left` : `${days}d ${rest}h left`;
+  }
+
+  if (hours > 0) return `${hours}h ${minutes}m left`;
+
+  return `${minutes}m left`;
+};
+
 export const formatRating = (value) => {
   const rating = Number(value ?? 0);
   return `${rating.toFixed(1)} / 5`;

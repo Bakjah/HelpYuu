@@ -9,6 +9,18 @@ use Illuminate\Http\JsonResponse;
 
 class CategoryController extends Controller
 {
+    /**
+     * A cheap ping so the frontend can tell "the server is down" apart from
+     * "this request was rejected".
+     */
+    public function health(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'success',
+            'data' => ['up' => true],
+        ]);
+    }
+
     public function index(): JsonResponse
     {
         return response()->json([

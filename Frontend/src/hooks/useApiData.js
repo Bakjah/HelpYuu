@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isUnreachable } from '../lib/api';
 
 /**
  * Runs an API call and keeps its state. `deps` behaves like a useEffect dependency list.
@@ -7,6 +8,7 @@ export function useApiData(fetcher, deps = []) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [unreachable, setUnreachable] = useState(false);
 
   const reload = async () => {
     setLoading(true);
@@ -14,8 +16,10 @@ export function useApiData(fetcher, deps = []) {
       const payload = await fetcher();
       setData(payload?.data ?? payload);
       setError(null);
+      setUnreachable(false);
     } catch (exception) {
       setError(exception.message);
+      setUnreachable(isUnreachable(exception));
     } finally {
       setLoading(false);
     }
@@ -29,9 +33,12 @@ export function useApiData(fetcher, deps = []) {
         if (!active) return;
         setData(payload?.data ?? payload);
         setError(null);
+        setUnreachable(false);
       })
       .catch((exception) => {
-        if (active) setError(exception.message);
+        if (!active) return;
+        setError(exception.message);
+        setUnreachable(isUnreachable(exception));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -43,7 +50,7 @@ export function useApiData(fetcher, deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  return { data, loading, error, reload, setData };
+  return { data, loading, error, unreachable, reload, setData };
 }
 
 /**

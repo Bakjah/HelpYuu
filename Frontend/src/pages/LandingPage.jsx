@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useApiData } from '../hooks/useApiData';
+import { useHealthCheck } from '../hooks/useHealthCheck';
 import { useAuth } from '../context/AuthContext';
 import { compactRupiah } from '../lib/format';
 
@@ -24,7 +25,10 @@ const STEPS = [
 
 export default function LandingPage() {
   const { user } = useAuth();
-  const { data: catalog } = useApiData(() => api.categories(), []);
+  const { data: catalog, unreachable, reload } = useApiData(() => api.categories(), []);
+  const { offline, check } = useHealthCheck(reload);
+
+  const serverDown = unreachable || offline;
 
   const categories = catalog?.categories ?? [];
   const locations = catalog?.locations ?? [];
@@ -32,6 +36,11 @@ export default function LandingPage() {
   const destination = user
     ? `/portal/${user.role}`
     : '/login';
+
+  const handleRetry = () => {
+    check();
+    reload();
+  };
 
   return (
     <div className="landing">
@@ -52,6 +61,22 @@ export default function LandingPage() {
           </nav>
         </div>
       </header>
+
+      {serverDown ? (
+        <div className="landing__maintenance" role="status">
+          <div className="hy-container landing__maintenance-inner">
+            <div>
+              <p className="landing__maintenance-title">Maaf server kami sedang maintenance.</p>
+              <p className="landing__maintenance-text">
+                HelpYuu sedang diperbarui dan belum bisa dilayani. Silakan coba lagi sebentar lagi.
+              </p>
+            </div>
+            <button type="button" className="btn btn--outline" onClick={handleRetry}>
+              Coba lagi
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <main>
         <section className="landing__hero">
@@ -109,6 +134,14 @@ export default function LandingPage() {
                 </article>
               ))}
             </div>
+
+            {categories.length === 0 ? (
+              <p className="landing__empty">
+                {serverDown
+                  ? 'Daftar layanan tidak dapat dimuat selama server dalam maintenance.'
+                  : 'Belum ada layanan yang dipublikasikan.'}
+              </p>
+            ) : null}
           </div>
         </section>
 
@@ -140,6 +173,14 @@ export default function LandingPage() {
                 </span>
               ))}
             </div>
+
+            {locations.length === 0 ? (
+              <p className="landing__empty">
+                {serverDown
+                  ? 'Titik pickup tidak dapat dimuat selama server dalam maintenance.'
+                  : 'Belum ada titik pickup yang dipublikasikan.'}
+              </p>
+            ) : null}
           </div>
         </section>
       </main>

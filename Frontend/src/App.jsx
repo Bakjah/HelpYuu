@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import VerificationPending from './pages/VerificationPending';
 import PortalLayout from './pages/portal/PortalLayout';
+import PortalChat from './pages/portal/PortalChat';
 import PortalMessages from './pages/portal/PortalMessages';
 import PortalProfile from './pages/portal/PortalProfile';
 import CustomerOverview from './pages/portal/customer/CustomerOverview';
@@ -87,6 +88,7 @@ export default function App() {
               <Route path="customer/reviews" element={<CustomerReviews />} />
               <Route path="customer/profile" element={<PortalProfile />} />
               <Route path="customer/messages" element={<PortalMessages />} />
+              <Route path="customer/chat" element={<PortalChat />} />
             </Route>
 
             <Route element={<RoleGate role="worker" />}>
@@ -98,6 +100,7 @@ export default function App() {
               <Route path="worker/work-history" element={<WorkerWorkHistory />} />
               <Route path="worker/profile" element={<PortalProfile />} />
               <Route path="worker/messages" element={<PortalMessages />} />
+              <Route path="worker/chat" element={<PortalChat />} />
             </Route>
 
             <Route element={<RoleGate role="admin" />}>

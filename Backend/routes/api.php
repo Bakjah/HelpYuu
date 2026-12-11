@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AdminKtmController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\PaymentController;
@@ -18,6 +19,7 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::get('/categories', [CategoryController::class, 'index']);
+    Route::get('/health', [CategoryController::class, 'health']);
     Route::post('/payments/midtrans/notifications', [PaymentController::class, 'notification']);
 
     Route::middleware(EnsureRole::class)->group(function () {
@@ -32,6 +34,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/jobs/{job}/offers', [JobController::class, 'compareOffers']);
         Route::get('/pricing/suggestion', [JobController::class, 'suggestedPrice']);
         Route::get('/offers/{offer}', [OfferController::class, 'thread']);
+        Route::get('/chat/conversations', [ChatController::class, 'index']);
+        Route::get('/chat/contacts', [ChatController::class, 'contacts']);
+        Route::post('/chat/conversations', [ChatController::class, 'store']);
+        Route::get('/chat/conversations/{conversation}', [ChatController::class, 'show']);
+        Route::post('/chat/conversations/{conversation}/messages', [ChatController::class, 'send']);
+        Route::post('/chat/conversations/{conversation}/read', [ChatController::class, 'markRead']);
     });
 
     Route::middleware([EnsureRole::class.':customer', EnsureVerified::class])->group(function () {

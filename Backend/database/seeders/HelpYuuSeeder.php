@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\CampusLocation;
 use App\Models\Category;
+use App\Models\ChatMessage;
+use App\Models\Conversation;
 use App\Models\Offer;
 use App\Models\OfferMessage;
 use App\Models\Payment;
@@ -227,5 +229,90 @@ class HelpYuuSeeder extends Seeder
 
         $secondWorker->refreshReputation();
         $worker->refreshReputation();
+
+        $this->seedChats($customer, $worker, $secondWorker, $lunchJob, $completedJob);
+    }
+
+    /**
+     * Two chats: one still inside its 24-hour window, one that already closed.
+     */
+    private function seedChats(
+        User $customer,
+        User $worker,
+        User $secondWorker,
+        ServiceJob $lunchJob,
+        ServiceJob $completedJob,
+    ): void {
+        $live = Conversation::firstOrCreate(
+            [
+                'service_job_id' => $lunchJob->id,
+                'customer_id' => $customer->id,
+                'worker_id' => $worker->id,
+            ],
+            [
+                'last_message_at' => now()->subHours(2),
+                'expires_at' => now()->addHours(22),
+            ],
+        );
+
+        if ($live->messages()->count() === 0) {
+            ChatMessage::create([
+                'conversation_id' => $live->id,
+                'sender_id' => $worker->id,
+                'body' => 'I can pick it up right after my 12:00 class. Meet at the GKU canteen?',
+                'created_at' => now()->subHours(3),
+                'updated_at' => now()->subHours(3),
+            ]);
+
+            ChatMessage::create([
+                'conversation_id' => $live->id,
+                'sender_id' => $customer->id,
+                'body' => 'Meet at the main gate instead, I will be there at 12:30.',
+                'read_at' => now()->subHours(2),
+                'created_at' => now()->subHours(2)->subMinutes(10),
+                'updated_at' => now()->subHours(2)->subMinutes(10),
+            ]);
+
+            ChatMessage::create([
+                'conversation_id' => $live->id,
+                'sender_id' => $worker->id,
+                'body' => 'Sure, I will wait at the gate. Should I bring a receipt for the lunch?',
+                'created_at' => now()->subHours(2),
+                'updated_at' => now()->subHours(2),
+            ]);
+        }
+
+        $closed = Conversation::firstOrCreate(
+            [
+                'service_job_id' => $completedJob->id,
+                'customer_id' => $customer->id,
+                'worker_id' => $secondWorker->id,
+            ],
+            [
+                'last_message_at' => now()->subHours(50),
+                'expires_at' => now()->subHours(26),
+                'locked_at' => now()->subHours(26),
+            ],
+        );
+
+        if ($closed->messages()->count() === 0) {
+            ChatMessage::create([
+                'conversation_id' => $closed->id,
+                'sender_id' => $customer->id,
+                'body' => 'Is the parcel ready at TULT?',
+                'read_at' => now()->subHours(50)->subMinutes(4),
+                'created_at' => now()->subHours(50)->subMinutes(6),
+                'updated_at' => now()->subHours(50)->subMinutes(6),
+            ]);
+
+            ChatMessage::create([
+                'conversation_id' => $closed->id,
+                'sender_id' => $secondWorker->id,
+                'body' => 'Yes, it is at the front desk. I delivered it the same day.',
+                'read_at' => now()->subHours(50),
+                'created_at' => now()->subHours(50)->subMinutes(4),
+                'updated_at' => now()->subHours(50)->subMinutes(4),
+            ]);
+        }
     }
 }
