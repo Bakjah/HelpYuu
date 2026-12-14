@@ -286,7 +286,7 @@ class PaymentController extends Controller
      */
     public function confirmCash(Request $request, Payment $payment): JsonResponse
     {
-        if (! $this->belongsToCustomer($payment, $request)) {
+        if (! $this->belongsToWorker($payment, $request)) {
             return response()->json(['status' => 'error', 'message' => 'Pembayaran tidak ditemukan.'], 404);
         }
 
@@ -317,6 +317,11 @@ class PaymentController extends Controller
     {
         return $payment->job()->where('customer_id', $request->user()->id)->exists();
     }
+
+    private function belongsToWorker(Payment $payment, Request $request): bool
+{
+    return $payment->offer()->where('worker_id', $request->user()->id)->exists();
+}
 
     private function midtransBaseUrl(): string
     {

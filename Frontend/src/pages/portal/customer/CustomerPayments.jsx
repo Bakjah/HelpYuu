@@ -59,12 +59,12 @@ export default function CustomerPayments() {
   };
 
   const handleConfirmCash = async (payment) => {
-    const payload = await run(() => api.confirmCashPayment(payment.id), 'Pembayaran tunai dikonfirmasi.');
-    if (payload) {
-      setMethodFor(null);
-      reload();
-    }
-  };
+  const payload = await run(() => api.confirmCashPayment(payment.id), 'Pembayaran tunai dikonfirmasi.');
+  if (payload) {
+    setMethodFor(null);
+    reload();
+  }
+};
 
   /**
    * Cash is settled in person, so choosing it only marks the payment as cash.
@@ -132,14 +132,7 @@ export default function CustomerPayments() {
                   ) : null}
 
                   {payment.status === 'pending' && payment.method === 'cash' ? (
-                    <button
-                      type="button"
-                      className="btn btn--primary"
-                      disabled={busy}
-                      onClick={() => handleConfirmCash(payment)}
-                    >
-                      Confirm cash
-                    </button>
+                    <span className="badge badge--muted">Menunggu konfirmasi worker</span>
                   ) : null}
 
                   {payment.status === 'pending' && payment.method !== 'cash' ? (

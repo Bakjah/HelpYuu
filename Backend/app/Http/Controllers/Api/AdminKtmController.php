@@ -47,8 +47,8 @@ class AdminKtmController extends Controller
 
     public function photo(User $user): BinaryFileResponse
     {
-        abort_if(! $user->ktm_path || ! Storage::disk('public')->exists($user->ktm_path), 404);
+        abort_if(! $user->ktm_path || ! Storage::disk('local')->exists($user->ktm_path), 404);
 
-        return response()->file(Storage::disk('public')->path($user->ktm_path));
+        return response()->file(Storage::disk('local')->path($user->ktm_path));
     }
 }

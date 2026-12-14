@@ -3,8 +3,6 @@ import { api } from '../../../lib/api';
 import { useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 
-const STORAGE_BASE = import.meta.env.VITE_STORAGE_URL || 'http://localhost:8000/storage';
-
 function KtmPhoto({ user }) {
   const [src, setSrc] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -24,7 +22,7 @@ function KtmPhoto({ user }) {
       })
       .catch(() => {
         if (!active) return;
-        setSrc(`${STORAGE_BASE}/${user.ktm_path}`);
+        setFailed(true);
       });
 
     return () => {

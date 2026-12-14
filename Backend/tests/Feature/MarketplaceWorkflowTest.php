@@ -478,7 +478,13 @@ class MarketplaceWorkflowTest extends TestCase
             ->assertJsonPath('data.requires_gateway', false)
             ->assertJsonPath('data.snap_token', null);
 
-        $this->postJson("/api/v1/payments/{$payment->id}/confirm-cash")->assertOk();
+        // Customer tidak boleh mengonfirmasi sendiri.
+        $this->postJson("/api/v1/worker/payments/{$payment->id}/confirm-cash")->assertStatus(403);
+        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => 'pending']);
+
+        // Worker yang menerima uang yang mengonfirmasi.
+        $this->authenticate($worker, 'cash-worker-token');
+        $this->postJson("/api/v1/worker/payments/{$payment->id}/confirm-cash")->assertOk();
         $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => 'paid']);
     }
 

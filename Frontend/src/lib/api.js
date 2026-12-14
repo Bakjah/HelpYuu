@@ -160,8 +160,7 @@ export const api = {
   checkout: (paymentId, method) =>
     request(`/payments/${paymentId}/checkout`, { method: 'POST', body: { method } }),
   syncPayment: (paymentId) => request(`/payments/${paymentId}/sync`, { method: 'POST' }),
-  confirmCashPayment: (paymentId) => request(`/payments/${paymentId}/confirm-cash`, { method: 'POST' }),
-
+  confirmCashPayment: (paymentId) => request(`/worker/payments/${paymentId}/confirm-cash`, { method: 'POST' }),
   // Chat
   chatConversations: () => request('/chat/conversations'),
   chatContacts: () => request('/chat/contacts'),

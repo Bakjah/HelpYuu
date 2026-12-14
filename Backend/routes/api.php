@@ -16,8 +16,8 @@ use App\Http\Middleware\EnsureVerified;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::post('/auth/register', [AuthController::class, 'register']);
-    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/health', [CategoryController::class, 'health']);
     Route::post('/payments/midtrans/notifications', [PaymentController::class, 'notification']);
@@ -66,6 +66,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/worker/active-jobs', [JobController::class, 'activeForWorker']);
         Route::get('/worker/stats', [StatsController::class, 'worker']);
         Route::patch('/worker/jobs/{job}/status', [JobController::class, 'updateWorkerStatus']);
+        Route::post('/worker/payments/{payment}/confirm-cash', [PaymentController::class, 'confirmCash']);
     });
 
     Route::middleware(EnsureRole::class.':admin')->group(function () {

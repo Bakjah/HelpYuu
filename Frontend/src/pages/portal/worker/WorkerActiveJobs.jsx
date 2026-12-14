@@ -17,6 +17,14 @@ export default function WorkerActiveJobs() {
     if (payload) reload();
   };
 
+  const handleConfirmCash = async (job) => {
+    const payload = await run(
+      () => api.confirmCashPayment(job.payment.id),
+      'Pembayaran tunai dikonfirmasi.',
+    );
+    if (payload) reload();
+  };
+
   return (
     <>
       <PageHeader
@@ -51,6 +59,17 @@ export default function WorkerActiveJobs() {
 
                 <div className="job-row__side">
                   <span className="badge badge--muted">{jobStatusLabel(job.status)}</span>
+
+                  {job.payment?.method === 'cash' && job.payment?.status === 'pending' ? (
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      disabled={busy}
+                      onClick={() => handleConfirmCash(job)}
+                    >
+                      Confirm cash received
+                    </button>
+                  ) : null}
 
                   {job.status === 'accepted' ? (
                     <button

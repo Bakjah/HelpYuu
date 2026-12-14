@@ -25,7 +25,7 @@ class AuthController extends Controller
             'ktm_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        $ktmPath = $request->file('ktm_photo')->store('ktm', 'public');
+        $ktmPath = $request->file('ktm_photo')->store('ktm', 'local');
 
         $user = User::create([
             'name' => $validated['name'],
