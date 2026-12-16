@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\ServiceJob;
+use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -299,6 +300,11 @@ class JobController extends Controller
                 'status' => 'error',
                 'message' => $result['error'],
             ], $result['code']);
+        }
+
+        // A finished job puts the helper's earnings in their wallet.
+        if ($result['job']->status === ServiceJob::STATUS_COMPLETED) {
+            WalletService::creditForCompletedJob($result['job']);
         }
 
         return response()->json([

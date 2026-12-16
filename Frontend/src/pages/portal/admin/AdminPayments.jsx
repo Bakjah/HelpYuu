@@ -57,6 +57,13 @@ export default function AdminPayments() {
                   {formatDate(payment.paid_at ?? payment.created_at)}
                 </p>
                 <p className="job-row__meta">{payment.midtrans_order_id}</p>
+                {payment.status === 'paid' ? (
+                  <p className="job-row__meta">
+                    {payment.wallet_transaction_exists
+                      ? 'Credited to the helper’s wallet'
+                      : 'Waiting for the job to be finished before it reaches the wallet'}
+                  </p>
+                ) : null}
               </div>
 
               <div className="job-row__side">

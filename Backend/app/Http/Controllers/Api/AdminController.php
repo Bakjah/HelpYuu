@@ -128,7 +128,7 @@ class AdminController extends Controller
         $query = Payment::with([
             'job:id,title,status',
             'offer.worker:id,name',
-        ])->latest();
+        ])->withExists('walletTransaction')->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));

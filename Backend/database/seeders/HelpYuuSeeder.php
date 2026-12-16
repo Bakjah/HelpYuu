@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Review;
 use App\Models\ServiceJob;
 use App\Models\User;
+use App\Services\WalletService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -216,6 +217,9 @@ class HelpYuuSeeder extends Seeder
                 'paid_at' => now()->subDay(),
             ]
         );
+
+        // The finished job puts the helper's earnings in their wallet.
+        WalletService::creditForCompletedJob($completedJob);
 
         if (! Review::where('service_job_id', $completedJob->id)->exists()) {
             Review::create([

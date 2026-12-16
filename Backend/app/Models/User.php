@@ -38,6 +38,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'rating_avg' => 'float',
             'services' => 'array',
+            'wallet_balance' => 'integer',
         ];
     }
 
@@ -67,5 +68,15 @@ class User extends Authenticatable
     public function receivedReviews(): HasMany
     {
         return $this->hasMany(Review::class, 'worker_id');
+    }
+
+    public function walletTransactions(): HasMany
+    {
+        return $this->hasMany(WalletTransaction::class, 'worker_id');
+    }
+
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(Withdrawal::class, 'worker_id');
     }
 }

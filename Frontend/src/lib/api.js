@@ -154,6 +154,11 @@ export const api = {
   updateWorkerJobStatus: (jobId, status) =>
     request(`/worker/jobs/${jobId}/status`, { method: 'PATCH', body: { status } }),
 
+  // Wallet
+  workerWallet: () => request('/worker/wallet'),
+  requestWithdrawal: (withdrawal) =>
+    request('/worker/wallet/withdraw', { method: 'POST', body: withdrawal }),
+
   // Payments
   payments: () => request('/payments'),
   paymentMethods: () => request('/payments/methods'),
@@ -189,4 +194,7 @@ export const api = {
     request(`/admin/settings/${encodeURIComponent(key)}`, { method: 'PATCH', body: { value } }),
   adminStats: () => request('/admin/stats'),
   adminReports: () => request('/admin/reports'),
+  adminWithdrawals: (params) => request(`/admin/withdrawals${query(params)}`),
+  reviewWithdrawal: (withdrawalId, payload) =>
+    request(`/admin/withdrawals/${withdrawalId}`, { method: 'PATCH', body: payload }),
 };

@@ -22,6 +22,7 @@ const NAV = {
     { label: 'Messages', to: '/portal/worker/messages' },
     { label: 'Chat', to: '/portal/worker/chat' },
     { label: 'Work History', to: '/portal/worker/work-history' },
+    { label: 'My Wallet', to: '/portal/worker/wallet' },
     { label: 'My Profile', to: '/portal/worker/profile' },
   ],
   admin: [
@@ -30,6 +31,7 @@ const NAV = {
     { label: 'Users', to: '/portal/admin/users' },
     { label: 'Job Management', to: '/portal/admin/jobs' },
     { label: 'Payments', to: '/portal/admin/payments' },
+    { label: 'Withdrawals', to: '/portal/admin/withdrawals' },
     { label: 'Reports', to: '/portal/admin/reports' },
     { label: 'Categories', to: '/portal/admin/categories' },
     { label: 'Settings', to: '/portal/admin/settings' },

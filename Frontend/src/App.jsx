@@ -21,12 +21,14 @@ import WorkerJobDetails from './pages/portal/worker/WorkerJobDetails';
 import WorkerMyOffers from './pages/portal/worker/WorkerMyOffers';
 import WorkerActiveJobs from './pages/portal/worker/WorkerActiveJobs';
 import WorkerWorkHistory from './pages/portal/worker/WorkerWorkHistory';
+import WorkerWallet from './pages/portal/worker/WorkerWallet';
 import AdminOverview from './pages/portal/admin/AdminOverview';
 import AdminKtm from './pages/portal/admin/AdminKtm';
 import AdminUsers from './pages/portal/admin/AdminUsers';
 import AdminJobs from './pages/portal/admin/AdminJobs';
 import AdminPayments from './pages/portal/admin/AdminPayments';
 import AdminReports from './pages/portal/admin/AdminReports';
+import AdminWithdrawals from './pages/portal/admin/AdminWithdrawals';
 import AdminCategories from './pages/portal/admin/AdminCategories';
 import AdminSettings from './pages/portal/admin/AdminSettings';
 
@@ -98,6 +100,7 @@ export default function App() {
               <Route path="worker/offers" element={<WorkerMyOffers />} />
               <Route path="worker/active-jobs" element={<WorkerActiveJobs />} />
               <Route path="worker/work-history" element={<WorkerWorkHistory />} />
+              <Route path="worker/wallet" element={<WorkerWallet />} />
               <Route path="worker/profile" element={<PortalProfile />} />
               <Route path="worker/messages" element={<PortalMessages />} />
               <Route path="worker/chat" element={<PortalChat />} />
@@ -109,6 +112,7 @@ export default function App() {
               <Route path="admin/users" element={<AdminUsers />} />
               <Route path="admin/jobs" element={<AdminJobs />} />
               <Route path="admin/payments" element={<AdminPayments />} />
+              <Route path="admin/withdrawals" element={<AdminWithdrawals />} />
               <Route path="admin/reports" element={<AdminReports />} />
               <Route path="admin/categories" element={<AdminCategories />} />
               <Route path="admin/settings" element={<AdminSettings />} />

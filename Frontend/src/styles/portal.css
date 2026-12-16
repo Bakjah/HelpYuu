@@ -1316,6 +1316,97 @@
   color: var(--muted);
 }
 
+/* ---------- Wallet ---------- */
+
+.wallet-hero {
+  margin-top: 16px;
+  padding: 24px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-strong) 100%);
+  color: #fff;
+}
+
+.wallet-hero__body {
+  min-width: 0;
+}
+
+.wallet-hero__label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+.wallet-hero__amount {
+  margin-top: 6px;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.6px;
+}
+
+.wallet-hero__meta {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  opacity: 0.86;
+}
+
+.wallet-hero__action {
+  flex-shrink: 0;
+  background: #fff;
+  color: var(--brand);
+}
+
+.wallet-hero__action:hover {
+  background: var(--brand-soft);
+}
+
+.wallet-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.wallet-method-picker {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.method-option.is-active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.wallet-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.wallet-form .field__note {
+  margin-top: 0;
+}
+
+.wallet-amount--credit {
+  color: var(--success);
+}
+
+.wallet-amount--debit {
+  color: var(--ink);
+}
+
+.admin-note {
+  width: 260px;
+  max-width: 100%;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1180px) {
@@ -1435,6 +1526,29 @@
 
   .method-picker {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wallet-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+  }
+
+  .wallet-hero__amount {
+    font-size: 28px;
+    line-height: 36px;
+  }
+
+  .wallet-hero__action {
+    width: 100%;
+  }
+
+  .wallet-method-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-note {
+    width: 100%;
   }
 
   .landing__maintenance-inner {

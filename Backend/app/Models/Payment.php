@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Payment extends Model
 {
@@ -33,5 +34,13 @@ class Payment extends Model
     public function offer(): BelongsTo
     {
         return $this->belongsTo(Offer::class);
+    }
+
+    /**
+     * The wallet entry the helper earned from this job, once the job is finished.
+     */
+    public function walletTransaction(): HasOne
+    {
+        return $this->hasOne(WalletTransaction::class, 'service_job_id', 'service_job_id');
     }
 }

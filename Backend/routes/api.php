@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\StatsController;
+use App\Http\Controllers\Api\WalletController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureVerified;
 use Illuminate\Support\Facades\Route;
@@ -67,6 +68,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/worker/stats', [StatsController::class, 'worker']);
         Route::patch('/worker/jobs/{job}/status', [JobController::class, 'updateWorkerStatus']);
         Route::post('/worker/payments/{payment}/confirm-cash', [PaymentController::class, 'confirmCash']);
+        Route::get('/worker/wallet', [WalletController::class, 'index']);
+        Route::post('/worker/wallet/withdraw', [WalletController::class, 'withdraw']);
     });
 
     Route::middleware(EnsureRole::class.':admin')->group(function () {
@@ -78,6 +81,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/admin/jobs', [AdminController::class, 'jobs']);
         Route::patch('/admin/jobs/{job}', [AdminController::class, 'updateJobStatus']);
         Route::get('/admin/payments', [AdminController::class, 'payments']);
+        Route::get('/admin/withdrawals', [WalletController::class, 'withdrawals']);
+        Route::patch('/admin/withdrawals/{withdrawal}', [WalletController::class, 'reviewWithdrawal']);
         Route::get('/admin/categories', [AdminController::class, 'categories']);
         Route::patch('/admin/categories/{category}', [AdminController::class, 'updateCategory']);
         Route::get('/admin/settings', [AdminController::class, 'settings']);

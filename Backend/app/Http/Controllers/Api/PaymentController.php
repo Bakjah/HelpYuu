@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Services\WalletService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -306,6 +307,9 @@ class PaymentController extends Controller
 
         $payment->update(['status' => 'paid', 'paid_at' => now()]);
 
+        // Cash paid for a job that is already finished earns the helper their balance.
+        WalletService::creditForCompletedJob($payment->job);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Pembayaran tunai berhasil dikonfirmasi.',
@@ -319,9 +323,9 @@ class PaymentController extends Controller
     }
 
     private function belongsToWorker(Payment $payment, Request $request): bool
-{
-    return $payment->offer()->where('worker_id', $request->user()->id)->exists();
-}
+    {
+        return $payment->offer()->where('worker_id', $request->user()->id)->exists();
+    }
 
     private function midtransBaseUrl(): string
     {
@@ -345,7 +349,7 @@ class PaymentController extends Controller
             default => 'pending',
         };
 
-        return DB::transaction(function () use ($payment, $status): Payment {
+        $updatedPayment = DB::transaction(function () use ($payment, $status): Payment {
             $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
             if ($lockedPayment->status !== 'paid') {
                 $lockedPayment->update([
@@ -356,5 +360,12 @@ class PaymentController extends Controller
 
             return $lockedPayment->fresh();
         });
+
+        // A gateway payment for an already finished job earns the helper their balance.
+        if ($updatedPayment->status === 'paid') {
+            WalletService::creditForCompletedJob($updatedPayment->job);
+        }
+
+        return $updatedPayment;
     }
 }

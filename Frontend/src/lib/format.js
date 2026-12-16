@@ -80,6 +80,27 @@ export const PAYMENT_STATUS_TONE = {
   expired: 'badge--muted',
 };
 
+export const WITHDRAWAL_STATUS_LABEL = {
+  pending: 'Waiting for approval',
+  approved: 'Paid out',
+  rejected: 'Rejected',
+};
+
+export const withdrawalStatusLabel = (value) => WITHDRAWAL_STATUS_LABEL[value] ?? '—';
+
+export const WITHDRAWAL_STATUS_TONE = {
+  pending: 'badge--brand',
+  approved: 'badge--success',
+  rejected: 'badge--muted',
+};
+
+export const WITHDRAWAL_METHOD_LABEL = {
+  ewallet: 'E-Wallet',
+  bank_transfer: 'Bank Transfer',
+};
+
+export const withdrawalMethodLabel = (value) => WITHDRAWAL_METHOD_LABEL[value] ?? '—';
+
 export const MY_JOB_TABS = [
   { key: 'finding_helper', label: 'Finding helper' },
   { key: 'choosing_helper', label: 'Choosing helper' },
