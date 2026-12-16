@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
-import { useAction, useApiData } from '../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../hooks/useApiData';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/ui/PageHeader';
 import { customerOfferStatusLabel, formatDate, offerStatusLabel, rupiah } from '../../lib/format';
@@ -23,15 +24,17 @@ export default function PortalMessages() {
   const { notice, busy, run } = useAction();
   const isWorker = user?.role === 'worker';
 
-  const { data, loading, reload } = useApiData(
+  const { data, loading, refresh } = useApiData(
     () => (isWorker ? api.workerOffers() : api.customerJobs()),
     [isWorker],
+    { interval: REFRESH_INTERVALS.fast },
   );
 
   const [activeId, setActiveId] = useState(null);
   const [loaded, setLoaded] = useState(null);
   const [price, setPrice] = useState('');
   const [body, setBody] = useState('');
+  const priceTouched = useRef(false);
 
   const thread = loaded?.id === activeId ? loaded.data : null;
 
@@ -59,23 +62,47 @@ export default function PortalMessages() {
           })),
         );
 
+  const applyThread = useCallback((conversationId, data, { syncPrice = false } = {}) => {
+    setLoaded({ id: conversationId, data });
+
+    if (syncPrice && !priceTouched.current) {
+      setPrice(String(data.current_price ?? data.proposed_price));
+    }
+  }, []);
+
+  const loadThread = useCallback(
+    async (conversationId, options) => {
+      const payload = await api.offer(conversationId).catch(() => null);
+      if (!payload) return null;
+
+      applyThread(conversationId, payload.data, options);
+
+      return payload.data;
+    },
+    [applyThread],
+  );
+
   useEffect(() => {
     if (!activeId) return undefined;
 
     let active = true;
+    priceTouched.current = false;
+
     api
       .offer(activeId)
       .then((payload) => {
         if (!active) return;
-        setLoaded({ id: activeId, data: payload.data });
-        setPrice(String(payload.data.current_price ?? payload.data.proposed_price));
+        applyThread(activeId, payload.data, { syncPrice: true });
       })
       .catch(() => {});
 
     return () => {
       active = false;
     };
-  }, [activeId]);
+  }, [activeId, applyThread]);
+
+  // The other side can answer at any moment, so the thread keeps itself current.
+  useAutoRefresh(() => loadThread(activeId), REFRESH_INTERVALS.live, { enabled: Boolean(activeId) });
 
   const handleSend = async (event, action) => {
     event.preventDefault();
@@ -97,9 +124,9 @@ export default function PortalMessages() {
 
     if (payload) {
       setBody('');
-      reload();
-      const refreshed = await api.offer(activeId);
-      setLoaded({ id: activeId, data: refreshed.data });
+      priceTouched.current = false;
+      refresh();
+      await loadThread(activeId, { syncPrice: true });
     }
   };
 
@@ -182,7 +209,10 @@ export default function PortalMessages() {
                       min={5000}
                       step={500}
                       value={price}
-                      onChange={(event) => setPrice(event.target.value)}
+                      onChange={(event) => {
+                        priceTouched.current = true;
+                        setPrice(event.target.value);
+                      }}
                       aria-label="Price"
                     />
                     <input

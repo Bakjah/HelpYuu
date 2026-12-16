@@ -1,44 +1,67 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isUnreachable } from '../lib/api';
+import { useAutoRefresh } from './useAutoRefresh';
+
+export { REFRESH_INTERVALS } from './useAutoRefresh';
 
 /**
  * Runs an API call and keeps its state. `deps` behaves like a useEffect dependency list.
+ * `interval` turns on background polling so the screen keeps itself current.
  */
-export function useApiData(fetcher, deps = []) {
+export function useApiData(fetcher, deps = [], { interval = 0 } = {}) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [unreachable, setUnreachable] = useState(false);
 
-  const reload = async () => {
+  const fetcherRef = useRef(fetcher);
+
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
+
+  const applyPayload = useCallback((payload) => {
+    setData(payload?.data ?? payload);
+    setError(null);
+    setUnreachable(false);
+  }, []);
+
+  const applyError = useCallback((exception) => {
+    setError(exception.message);
+    setUnreachable(isUnreachable(exception));
+  }, []);
+
+  /** Background refresh: swaps the data in without flashing a loading state. */
+  const refresh = useCallback(async () => {
+    try {
+      applyPayload(await fetcherRef.current());
+    } catch (exception) {
+      applyError(exception);
+    }
+  }, [applyPayload, applyError]);
+
+  const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const payload = await fetcher();
-      setData(payload?.data ?? payload);
-      setError(null);
-      setUnreachable(false);
+      applyPayload(await fetcherRef.current());
     } catch (exception) {
-      setError(exception.message);
-      setUnreachable(isUnreachable(exception));
+      applyError(exception);
     } finally {
       setLoading(false);
     }
-  };
+  }, [applyPayload, applyError]);
 
   useEffect(() => {
     let active = true;
 
-    fetcher()
+    fetcherRef.current()
       .then((payload) => {
         if (!active) return;
-        setData(payload?.data ?? payload);
-        setError(null);
-        setUnreachable(false);
+        applyPayload(payload);
       })
       .catch((exception) => {
         if (!active) return;
-        setError(exception.message);
-        setUnreachable(isUnreachable(exception));
+        applyError(exception);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -50,7 +73,9 @@ export function useApiData(fetcher, deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  return { data, loading, error, unreachable, reload, setData };
+  useAutoRefresh(refresh, interval, { enabled: Boolean(interval) });
+
+  return { data, loading, error, unreachable, reload, refresh, setData };
 }
 
 /**

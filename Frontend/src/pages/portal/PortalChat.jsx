@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
-import { useAction, useApiData } from '../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../hooks/useApiData';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { useAuth } from '../../context/AuthContext';
 import PageHeader from '../../components/ui/PageHeader';
 import { formatCountdown, formatDate, formatTime, initials } from '../../lib/format';
@@ -13,7 +14,9 @@ export default function PortalChat() {
   const { user } = useAuth();
   const { notice, busy, run } = useAction();
 
-  const { data, loading, reload, setData } = useApiData(() => api.chatConversations(), []);
+  const { data, loading, refresh, setData } = useApiData(() => api.chatConversations(), [], {
+    interval: REFRESH_INTERVALS.fast,
+  });
   const [contacts, setContacts] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activeId, setActiveId] = useState(null);
@@ -26,6 +29,24 @@ export default function PortalChat() {
 
     return () => clearInterval(timer);
   }, []);
+
+  const loadThread = useCallback(async (conversationId) => {
+    const payload = await api.chatConversation(conversationId).catch(() => null);
+    if (!payload) return null;
+
+    setThread(payload.data);
+
+    if (!payload.data.is_locked) {
+      api.markChatRead(conversationId).catch(() => {});
+      setData((previous) =>
+        (previous ?? []).map((conversation) =>
+          conversation.id === conversationId ? { ...conversation, unread: 0 } : conversation,
+        ),
+      );
+    }
+
+    return payload.data;
+  }, [setData]);
 
   useEffect(() => {
     if (!activeId) return undefined;
@@ -52,6 +73,9 @@ export default function PortalChat() {
       active = false;
     };
   }, [activeId, setData]);
+
+  // New messages land on their own, so an open chat never sits on a stale thread.
+  useAutoRefresh(() => loadThread(activeId), REFRESH_INTERVALS.live, { enabled: Boolean(activeId) });
 
   const remainingFor = (conversation) => {
     if (!conversation?.expires_at) return 0;
@@ -80,7 +104,7 @@ export default function PortalChat() {
 
     if (payload) {
       setPickerOpen(false);
-      await reload();
+      await refresh();
       setActiveId(payload.data.id);
     }
   };
@@ -95,9 +119,8 @@ export default function PortalChat() {
 
     if (payload) {
       setDraft('');
-      const refreshed = await api.chatConversation(activeId).catch(() => null);
-      if (refreshed) setThread(refreshed.data);
-      reload();
+      await loadThread(activeId);
+      refresh();
     }
   };
 

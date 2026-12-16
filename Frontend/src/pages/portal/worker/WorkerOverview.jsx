@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api';
-import { useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import { budgetRange, compactRupiah } from '../../../lib/format';
 
 export default function WorkerOverview() {
-  const { data: stats } = useApiData(() => api.workerStats(), []);
-  const { data: jobs } = useApiData(() => api.jobs(), []);
+  const { data: stats } = useApiData(() => api.workerStats(), [], { interval: REFRESH_INTERVALS.normal });
+  const { data: jobs } = useApiData(() => api.jobs(), [], { interval: REFRESH_INTERVALS.fast });
 
   const openJobs = (jobs ?? []).filter((job) => ['open', 'negotiating'].includes(job.status));
 

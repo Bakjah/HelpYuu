@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 
 export default function AdminSettings() {
   const { notice, busy, run } = useAction();
-  const { data, reload } = useApiData(() => api.adminSettings(), []);
+  const { data, reload } = useApiData(() => api.adminSettings(), [], { interval: REFRESH_INTERVALS.slow });
   const [values, setValues] = useState({});
 
   const settings = data ?? [];

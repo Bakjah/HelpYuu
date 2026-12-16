@@ -1,12 +1,12 @@
 import { api } from '../../../lib/api';
-import { useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import { compactRupiah } from '../../../lib/format';
 
 export default function AdminOverview() {
-  const { data: stats } = useApiData(() => api.adminStats(), []);
-  const { data: ktm } = useApiData(() => api.ktmVerifications(), []);
+  const { data: stats } = useApiData(() => api.adminStats(), [], { interval: REFRESH_INTERVALS.normal });
+  const { data: ktm } = useApiData(() => api.ktmVerifications(), [], { interval: REFRESH_INTERVALS.normal });
 
   const queue = ktm ?? [];
 

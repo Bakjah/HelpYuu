@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { MY_JOB_TABS, budgetRange, jobStatusLabel } from '../../../lib/format';
 
 export default function CustomerMyJobs() {
   const { notice, busy, run } = useAction();
-  const { data, loading, reload } = useApiData(() => api.customerJobs(), []);
+  const { data, loading, reload } = useApiData(() => api.customerJobs(), [], { interval: REFRESH_INTERVALS.fast });
   const [tab, setTab] = useState('finding_helper');
 
   const tabs = data?.tabs ?? {};

@@ -1,12 +1,12 @@
 import { api } from '../../../lib/api';
-import { useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import { compactRupiah, formatDate, rupiah } from '../../../lib/format';
 
 export default function WorkerWorkHistory() {
-  const { data: stats } = useApiData(() => api.workerStats(), []);
-  const { data: offers } = useApiData(() => api.workerOffers(), []);
+  const { data: stats } = useApiData(() => api.workerStats(), [], { interval: REFRESH_INTERVALS.slow });
+  const { data: offers } = useApiData(() => api.workerOffers(), [], { interval: REFRESH_INTERVALS.fast });
 
   const completed = (offers ?? []).filter((offer) => offer.status === 'accepted');
 

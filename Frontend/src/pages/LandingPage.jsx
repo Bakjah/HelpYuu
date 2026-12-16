@@ -54,7 +54,7 @@ export default function LandingPage() {
           <nav className="landing__nav">
             <a href="#services">Services</a>
             <a href="#how">How it works</a>
-            <Link to="/register">For workers</Link>
+            <Link to="/register">Register</Link>
             <Link className="btn btn--primary" to="/login">
               Log in
             </Link>

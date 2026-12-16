@@ -1,11 +1,11 @@
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { jobStatusLabel, rupiah } from '../../../lib/format';
 
 export default function WorkerActiveJobs() {
   const { notice, busy, run } = useAction();
-  const { data, loading, reload } = useApiData(() => api.activeJobs(), []);
+  const { data, loading, reload } = useApiData(() => api.activeJobs(), [], { interval: REFRESH_INTERVALS.fast });
 
   const jobs = data ?? [];
 

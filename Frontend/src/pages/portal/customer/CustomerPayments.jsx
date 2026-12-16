@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { loadMidtransSdk } from '../../../lib/midtrans';
 import { paymentStatusLabel, rupiah } from '../../../lib/format';
 
 export default function CustomerPayments() {
   const { notice, setNotice, busy, run } = useAction();
-  const { data, loading, reload } = useApiData(() => api.payments(), []);
-  const { data: methods } = useApiData(() => api.paymentMethods(), []);
+  const { data, loading, reload } = useApiData(() => api.payments(), [], { interval: REFRESH_INTERVALS.normal });
+  const { data: methods } = useApiData(() => api.paymentMethods(), [], { interval: REFRESH_INTERVALS.slow });
   const [methodFor, setMethodFor] = useState(null);
 
   const payments = data ?? [];
@@ -58,17 +58,9 @@ export default function CustomerPayments() {
     }
   };
 
-  const handleConfirmCash = async (payment) => {
-  const payload = await run(() => api.confirmCashPayment(payment.id), 'Pembayaran tunai dikonfirmasi.');
-  if (payload) {
-    setMethodFor(null);
-    reload();
-  }
-};
-
   /**
    * Cash is settled in person, so choosing it only marks the payment as cash.
-   * The customer confirms it here once they have handed the money over.
+   * The worker confirms it once they have handed the money over.
    */
   const handlePickCash = async (payment) => {
     const payload = await run(() => api.checkout(payment.id, 'cash'), 'Metode tunai dipilih.');

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import Field from '../../../components/ui/Field';
 import { rupiah } from '../../../lib/format';
 
 export default function AdminCategories() {
   const { notice, busy, run } = useAction();
-  const { data, reload } = useApiData(() => api.adminCategories(), []);
+  const { data, reload } = useApiData(() => api.adminCategories(), [], { interval: REFRESH_INTERVALS.slow });
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', description: '', base_price: '', min_price: '', max_price: '' });
 

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api';
-import { useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { budgetRange, difficultyLabel } from '../../../lib/format';
 
@@ -12,8 +12,8 @@ const SORT_OPTIONS = [
 ];
 
 export default function WorkerFindJobs() {
-  const { data: jobs } = useApiData(() => api.jobs(), []);
-  const { data: catalog } = useApiData(() => api.categories(), []);
+  const { data: jobs } = useApiData(() => api.jobs(), [], { interval: REFRESH_INTERVALS.live });
+  const { data: catalog } = useApiData(() => api.categories(), [], { interval: REFRESH_INTERVALS.slow });
   const [filters, setFilters] = useState({ category: '', location: '', difficulty: '', sort: 'newest' });
 
   const categories = catalog?.categories ?? [];

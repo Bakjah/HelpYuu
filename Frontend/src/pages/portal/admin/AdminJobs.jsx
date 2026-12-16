@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { budgetRange, jobStatusLabel } from '../../../lib/format';
 
@@ -9,7 +9,9 @@ const STATUSES = ['open', 'negotiating', 'accepted', 'in_progress', 'completed',
 export default function AdminJobs() {
   const { notice, busy, run } = useAction();
   const [filters, setFilters] = useState({ status: '', search: '' });
-  const { data, reload } = useApiData(() => api.adminJobs(filters), [filters.status, filters.search]);
+  const { data, reload } = useApiData(() => api.adminJobs(filters), [filters.status, filters.search], {
+    interval: REFRESH_INTERVALS.normal,
+  });
 
   const jobs = data ?? [];
 

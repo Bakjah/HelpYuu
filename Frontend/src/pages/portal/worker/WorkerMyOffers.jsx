@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { formatDate, offerStatusLabel, rupiah } from '../../../lib/format';
 
 export default function WorkerMyOffers() {
   const { notice, busy, run } = useAction();
-  const { data, reload } = useApiData(() => api.workerOffers(), []);
+  const { data, reload } = useApiData(() => api.workerOffers(), [], { interval: REFRESH_INTERVALS.fast });
   const [respondFor, setRespondFor] = useState(null);
   const [price, setPrice] = useState('');
 

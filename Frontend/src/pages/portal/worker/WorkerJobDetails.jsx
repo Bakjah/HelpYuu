@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/ui/PageHeader';
 import { budgetRange, difficultyLabel, offerStatusLabel, rupiah } from '../../../lib/format';
@@ -10,7 +10,7 @@ export default function WorkerJobDetails() {
   const { id } = useParams();
   const { user } = useAuth();
   const { notice, busy, run } = useAction();
-  const { data: job, loading } = useApiData(() => api.job(id), [id]);
+  const { data: job, loading } = useApiData(() => api.job(id), [id], { interval: REFRESH_INTERVALS.fast });
   const [price, setPrice] = useState('');
   const [message, setMessage] = useState('');
 

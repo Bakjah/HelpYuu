@@ -1,11 +1,11 @@
 import { api } from '../../../lib/api';
-import { useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import { compactRupiah, rupiah } from '../../../lib/format';
 
 export default function AdminReports() {
-  const { data } = useApiData(() => api.adminReports(), []);
+  const { data } = useApiData(() => api.adminReports(), [], { interval: REFRESH_INTERVALS.slow });
 
   const days = data?.days ?? [];
   const topWorkers = data?.top_workers ?? [];

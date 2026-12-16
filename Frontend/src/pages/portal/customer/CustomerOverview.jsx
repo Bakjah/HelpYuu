@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api';
-import { useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import { compactRupiah } from '../../../lib/format';
 
 export default function CustomerOverview() {
-  const { data: stats } = useApiData(() => api.customerStats(), []);
-  const { data: catalog } = useApiData(() => api.categories(), []);
+  const { data: stats } = useApiData(() => api.customerStats(), [], { interval: REFRESH_INTERVALS.normal });
+  const { data: catalog } = useApiData(() => api.categories(), [], { interval: REFRESH_INTERVALS.slow });
 
   const categories = catalog?.categories ?? [];
   const locations = catalog?.locations ?? [];

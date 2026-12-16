@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { formatDate } from '../../../lib/format';
 
 export default function CustomerReviews() {
   const { notice, busy, run } = useAction();
-  const { data: reviews, reload } = useApiData(() => api.customerReviews(), []);
-  const { data: jobData, reload: reloadJobs } = useApiData(() => api.customerJobs(), []);
+  const { data: reviews, reload } = useApiData(() => api.customerReviews(), [], { interval: REFRESH_INTERVALS.normal });
+  const { data: jobData, reload: reloadJobs } = useApiData(() => api.customerJobs(), [], { interval: REFRESH_INTERVALS.normal });
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [target, setTarget] = useState('');

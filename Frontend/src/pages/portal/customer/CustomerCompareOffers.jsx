@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { budgetRange, customerOfferStatusLabel, formatRating, rupiah } from '../../../lib/format';
 
@@ -9,7 +9,7 @@ export default function CustomerCompareOffers() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { notice, busy, run } = useAction();
-  const { data, loading, reload } = useApiData(() => api.jobOffers(id), [id]);
+  const { data, loading, reload } = useApiData(() => api.jobOffers(id), [id], { interval: REFRESH_INTERVALS.live });
   const [counterFor, setCounterFor] = useState(null);
   const [counterPrice, setCounterPrice] = useState('');
   const [counterBody, setCounterBody] = useState('');

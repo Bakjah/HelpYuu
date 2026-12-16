@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 
 function KtmPhoto({ user }) {
@@ -47,7 +47,7 @@ function KtmPhoto({ user }) {
 
 export default function AdminKtm() {
   const { notice, busy, run } = useAction();
-  const { data, reload } = useApiData(() => api.ktmVerifications(), []);
+  const { data, reload } = useApiData(() => api.ktmVerifications(), [], { interval: REFRESH_INTERVALS.normal });
   const [filter, setFilter] = useState('pending');
 
   const users = data ?? [];

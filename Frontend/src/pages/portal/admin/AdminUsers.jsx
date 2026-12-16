@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useAction, useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import { formatRating } from '../../../lib/format';
 
 export default function AdminUsers() {
   const { notice, busy, run } = useAction();
   const [filters, setFilters] = useState({ role: '', verification_status: '', search: '' });
-  const { data, reload } = useApiData(() => api.adminUsers(filters), [filters.role, filters.verification_status, filters.search]);
+  const { data, reload } = useApiData(() => api.adminUsers(filters), [filters.role, filters.verification_status, filters.search], {
+    interval: REFRESH_INTERVALS.normal,
+  });
 
   const users = data ?? [];
 

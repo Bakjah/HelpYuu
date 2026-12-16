@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { api } from '../../../lib/api';
-import { useApiData } from '../../../hooks/useApiData';
+import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
 import StatCard from '../../../components/ui/StatCard';
 import { compactRupiah, formatDate, paymentStatusLabel, rupiah } from '../../../lib/format';
 
 export default function AdminPayments() {
   const [status, setStatus] = useState('');
-  const { data } = useApiData(() => api.adminPayments({ status }), [status]);
+  const { data } = useApiData(() => api.adminPayments({ status }), [status], { interval: REFRESH_INTERVALS.normal });
 
   const payments = data ?? [];
   const paid = payments.filter((payment) => payment.status === 'paid');
