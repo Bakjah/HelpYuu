@@ -94,9 +94,11 @@ export default function PortalLayout() {
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           onClick={() => setMenuOpen((open) => !open)}
         >
-          <span className="topbar__toggle-bar" />
-          <span className="topbar__toggle-bar" />
-          <span className="topbar__toggle-bar" />
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <line className="topbar__toggle-bar topbar__toggle-bar--top" x1="5" y1="7.5" x2="19" y2="7.5" />
+            <line className="topbar__toggle-bar topbar__toggle-bar--mid" x1="5" y1="12" x2="19" y2="12" />
+            <line className="topbar__toggle-bar topbar__toggle-bar--bottom" x1="5" y1="16.5" x2="19" y2="16.5" />
+          </svg>
         </button>
       </header>
 
