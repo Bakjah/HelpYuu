@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import logo from '../../assets/brand/logo.png';
@@ -53,6 +54,22 @@ const HEADERS = {
 export default function PortalLayout() {
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   const role = user?.role ?? 'customer';
   const items = NAV[role] ?? [];
@@ -60,8 +77,8 @@ export default function PortalLayout() {
 
   return (
     <div className="app">
-      <img className="brand-logo" src={logo} alt="HelpYuu" />
       <header className="topbar">
+        <img className="brand-logo" src={logo} alt="HelpYuu" />
         <div className="topbar__inner">
           <h1 className="topbar__title">{header.title}</h1>
           <p className="topbar__subtitle">{header.subtitle}</p>
@@ -70,15 +87,39 @@ export default function PortalLayout() {
           <span className="topbar__name">{user?.name}</span>
           <span className="badge badge--muted">{role}</span>
         </div>
+        <button
+          type="button"
+          className="topbar__toggle"
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span className="topbar__toggle-bar" />
+          <span className="topbar__toggle-bar" />
+          <span className="topbar__toggle-bar" />
+        </button>
       </header>
 
-      <aside className="sidebar">
+      <aside className={`sidebar${menuOpen ? ' is-open' : ''}`}>
+        <div className="sidebar__head">
+          <span className="sidebar__head-title">Menu</span>
+          <button
+            type="button"
+            className="sidebar__close"
+            aria-label="Close navigation menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            ×
+          </button>
+        </div>
+
         <nav className="sidebar__nav">
           {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) => `nav-item${isActive ? ' is-active' : ''}`}
+              onClick={() => setMenuOpen(false)}
             >
               {item.label}
             </NavLink>
@@ -93,6 +134,10 @@ export default function PortalLayout() {
           </button>
         </div>
       </aside>
+
+      {menuOpen ? (
+        <div className="sidebar__backdrop" onClick={() => setMenuOpen(false)} />
+      ) : null}
 
       <main className="main">
         <div className="main__content" key={pathname}>

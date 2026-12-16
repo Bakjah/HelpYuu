@@ -35,6 +35,9 @@
   font-weight: 700;
   line-height: 30px;
   letter-spacing: -0.11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbar__subtitle {
@@ -58,8 +61,35 @@
   color: var(--ink);
 }
 
+/* The menu button only appears once the sidebar folds away. */
+.topbar__toggle {
+  display: none;
+  position: absolute;
+  right: var(--gutter);
+  top: 21px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.topbar__toggle-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
 .brand-logo {
-  position: fixed;
+  position: absolute;
   left: 61px;
   top: 42px;
   width: 80px;
@@ -85,6 +115,44 @@
 
 .sidebar__nav {
   padding-top: 101px;
+}
+
+/* The drawer header (title + close button) only shows on small screens. */
+.sidebar__head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sidebar__head-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sidebar__close {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.sidebar__close:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.sidebar__backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(33, 33, 38, 0.42);
 }
 
 .nav-item {
@@ -187,8 +255,145 @@
   max-width: 1209px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   :root {
     --gutter: 24px;
+  }
+
+  .topbar::after {
+    left: 0;
+  }
+
+  .brand-logo {
+    left: 16px;
+    top: 12px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .topbar__inner {
+    left: 76px;
+    right: 270px;
+    top: 14px;
+  }
+
+  .topbar__title {
+    font-size: 19px;
+    line-height: 26px;
+  }
+
+  .topbar__account {
+    right: calc(var(--gutter) + 52px);
+    top: 24px;
+  }
+
+  .topbar__toggle {
+    display: flex;
+  }
+
+  .main {
+    margin-left: 0;
+  }
+
+  .main__content {
+    padding: 32px var(--gutter) 56px;
+  }
+
+  /* The sidebar becomes a drawer that slides in from the right. */
+  .sidebar {
+    top: 0;
+    right: 0;
+    left: auto;
+    bottom: 0;
+    width: 280px;
+    max-width: 84vw;
+    z-index: 60;
+    border-right: none;
+    border-left: 1px solid var(--border);
+    box-shadow: -14px 0 32px rgba(33, 33, 38, 0.14);
+    transform: translateX(100%);
+    transition: transform 0.22s ease;
+    overflow: hidden;
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar__head {
+    display: flex;
+    padding: 16px 16px 4px;
+  }
+
+  .sidebar__nav {
+    flex: 1;
+    overflow-y: auto;
+    padding-top: 12px;
+  }
+
+  .nav-item {
+    width: calc(100% - 32px);
+  }
+
+  .sidebar__footer {
+    position: static;
+    margin: 0 16px 20px;
+    padding-top: 4px;
+  }
+
+  .sidebar__campus {
+    margin-bottom: 16px;
+  }
+
+  .sidebar__logout {
+    width: 100%;
+  }
+
+  .sidebar__backdrop {
+    display: block;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --topbar-h: 62px;
+    --gutter: 16px;
+  }
+
+  .brand-logo {
+    left: 14px;
+    top: 14px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .topbar__inner {
+    left: 58px;
+    right: 150px;
+    top: 11px;
+  }
+
+  .topbar__title {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .topbar__subtitle,
+  .topbar__name {
+    display: none;
+  }
+
+  .topbar__account {
+    right: calc(var(--gutter) + 46px);
+    top: 17px;
+  }
+
+  .topbar__toggle {
+    right: var(--gutter);
+    top: 11px;
+  }
+
+  .main__content {
+    padding: 22px var(--gutter) 48px;
   }
 }
