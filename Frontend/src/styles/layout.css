@@ -141,10 +141,19 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  /* Room for the brand logo, which hangs over the top-left corner. */
+  padding-top: 40px;
 }
 
+/* The nav scrolls on its own so a long menu never pushes into the footer. */
 .sidebar__nav {
-  padding-top: 101px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 0 12px;
+  scrollbar-width: thin;
 }
 
 /* The drawer header (title + close button) only shows on small screens. */
@@ -188,20 +197,21 @@
 .nav-item {
   display: flex;
   align-items: center;
-  width: 198px;
-  height: 42px;
+  width: calc(var(--sidebar-w) - 32px);
+  height: 38px;
   margin-left: 16px;
   padding-left: 18px;
   border-radius: var(--radius-sm);
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .nav-item + .nav-item {
-  margin-top: 12px;
+  margin-top: 8px;
 }
 
 .nav-item:hover {
@@ -231,10 +241,9 @@
 }
 
 .sidebar__footer {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 32px;
+  flex: none;
+  margin: 0 16px 32px;
+  padding-top: 4px;
 }
 
 .sidebar__divider {
@@ -247,7 +256,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 198px;
+  width: 100%;
   height: 40px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -265,7 +274,7 @@
 }
 
 .sidebar__campus {
-  margin: 0 4px 84px;
+  margin: 0 4px 14px;
   font-size: 12px;
   font-weight: 600;
   line-height: 15px;
@@ -344,6 +353,8 @@
     transform: translateX(100%);
     transition: transform 0.22s ease;
     overflow: hidden;
+    /* The drawer covers the full height, so it needs no logo clearance. */
+    padding-top: 0;
   }
 
   .sidebar.is-open {
@@ -357,8 +368,9 @@
 
   .sidebar__nav {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    padding-top: 12px;
+    padding: 12px 0;
   }
 
   .nav-item {
@@ -366,7 +378,7 @@
   }
 
   .sidebar__footer {
-    position: static;
+    flex: none;
     margin: 0 16px 20px;
     padding-top: 4px;
   }
@@ -381,6 +393,21 @@
 
   .sidebar__backdrop {
     display: block;
+  }
+}
+
+@media (max-height: 700px) {
+  /* Short windows: tighten the menu so every item still fits above the footer. */
+  .nav-item {
+    height: 32px;
+  }
+
+  .nav-item + .nav-item {
+    margin-top: 5px;
+  }
+
+  .sidebar__nav {
+    padding: 10px 0 8px;
   }
 }
 

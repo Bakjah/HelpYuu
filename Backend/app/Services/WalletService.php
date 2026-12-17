@@ -96,7 +96,7 @@ class WalletService
                 'type' => WalletTransaction::TYPE_DEBIT,
                 'amount' => (int) $withdrawal->amount,
                 'balance_after' => $balance,
-                'description' => 'Penarikan saldo: '.strtoupper($withdrawal->method),
+                'description' => 'Penarikan saldo: '.str_replace('_', ' ', strtoupper($withdrawal->method)),
             ]);
         });
     }

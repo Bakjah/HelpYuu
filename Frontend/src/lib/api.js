@@ -166,6 +166,11 @@ export const api = {
     request(`/payments/${paymentId}/checkout`, { method: 'POST', body: { method } }),
   syncPayment: (paymentId) => request(`/payments/${paymentId}/sync`, { method: 'POST' }),
   confirmCashPayment: (paymentId) => request(`/worker/payments/${paymentId}/confirm-cash`, { method: 'POST' }),
+  // Customer service assistant
+  customerServiceInfo: () => request('/ai/customer-service'),
+  askCustomerService: (payload) =>
+    request('/ai/customer-service', { method: 'POST', body: payload }),
+
   // Chat
   chatConversations: () => request('/chat/conversations'),
   chatContacts: () => request('/chat/contacts'),

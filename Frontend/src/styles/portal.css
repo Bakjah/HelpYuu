@@ -1407,6 +1407,93 @@
   max-width: 100%;
 }
 
+/* ---------- Customer service ---------- */
+
+.ai-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ai-chat__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-chat__head .panel__title {
+  margin-bottom: 2px;
+}
+
+.ai-chat__head > div {
+  flex: 1;
+}
+
+.ai-chat__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ai-chat__thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.ai-chat__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.ai-chat__who {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+
+.ai-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-suggestion {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.ai-suggestion:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.ai-suggestion:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1180px) {
@@ -1585,6 +1672,14 @@
 
   .bubble {
     max-width: 88%;
+  }
+
+  .ai-chat__thread {
+    max-height: 60vh;
+  }
+
+  .ai-chat__head {
+    flex-wrap: wrap;
   }
 
   .bar-chart {

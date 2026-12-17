@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AdminKtmController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\CustomerServiceController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\OfferController;
 use App\Http\Controllers\Api\PaymentController;
@@ -41,6 +42,9 @@ Route::prefix('v1')->group(function () {
         Route::get('/chat/conversations/{conversation}', [ChatController::class, 'show']);
         Route::post('/chat/conversations/{conversation}/messages', [ChatController::class, 'send']);
         Route::post('/chat/conversations/{conversation}/read', [ChatController::class, 'markRead']);
+        Route::get('/ai/customer-service', [CustomerServiceController::class, 'index']);
+        Route::post('/ai/customer-service', [CustomerServiceController::class, 'reply'])
+            ->middleware('throttle:20,1');
     });
 
     Route::middleware([EnsureRole::class.':customer', EnsureVerified::class])->group(function () {
