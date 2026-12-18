@@ -48,12 +48,6 @@
   margin-top: 40px;
 }
 
-@media (max-width: 1280px) {
-  .job-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 .job-card {
   height: 210px;
   padding: 17px;
@@ -128,12 +122,6 @@
   grid-template-columns: 700px 380px;
   gap: 30px;
   margin-top: 12px;
-}
-
-@media (max-width: 1280px) {
-  .detail-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .panel--pad {
@@ -229,12 +217,6 @@
   grid-template-columns: 700px 370px;
   gap: 40px;
   margin-top: 12px;
-}
-
-@media (max-width: 1280px) {
-  .profile-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .profile-card__body {
@@ -395,89 +377,4 @@
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.2px;
-}
-
-/* ---------- Responsive ---------- */
-
-@media (max-width: 1024px) {
-  .filter-bar {
-    height: auto;
-    padding: 14px 18px;
-    gap: 14px;
-  }
-
-  .filter-bar__options {
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 720px) {
-  .filter-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .filter-bar__options {
-    gap: 14px;
-    font-size: 14px;
-  }
-
-  .filter-bar__option {
-    font-size: 14px;
-  }
-
-  .job-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    margin-top: 24px;
-  }
-
-  .job-card {
-    height: auto;
-    min-height: 200px;
-  }
-
-  .job-card__action .btn {
-    width: 100%;
-  }
-
-  .detail-card__row,
-  .profile-card__fields {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .detail-card__fields {
-    margin-top: 24px;
-  }
-
-  .offer-panel__summary {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .profile-card__identity {
-    gap: 14px;
-  }
-
-  .avatar {
-    width: 60px;
-    height: 60px;
-    font-size: 18px;
-  }
-
-  .reputation__score {
-    font-size: 34px;
-    line-height: 44px;
-  }
-
-  .auth {
-    padding: 24px 16px;
-  }
-
-  .auth__card {
-    padding: 24px 20px;
-  }
 }
