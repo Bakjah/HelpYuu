@@ -71,6 +71,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/worker/active-jobs', [JobController::class, 'activeForWorker']);
         Route::get('/worker/stats', [StatsController::class, 'worker']);
         Route::patch('/worker/jobs/{job}/status', [JobController::class, 'updateWorkerStatus']);
+        Route::patch('/worker/jobs/{job}/points', [JobController::class, 'updatePoints']);
         Route::post('/worker/payments/{payment}/confirm-cash', [PaymentController::class, 'confirmCash']);
         Route::get('/worker/wallet', [WalletController::class, 'index']);
         Route::post('/worker/wallet/withdraw', [WalletController::class, 'withdraw']);

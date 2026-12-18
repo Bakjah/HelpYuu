@@ -77,7 +77,7 @@ class AdminController extends Controller
     {
         $query = ServiceJob::with([
             'category:id,name',
-            'location:id,name,code',
+            'location:id,name,code,latitude,longitude',
             'customer:id,name,nim',
         ])->withCount('offers')->latest();
 

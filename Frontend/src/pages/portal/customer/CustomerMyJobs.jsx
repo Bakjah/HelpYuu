@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api';
 import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
-import { MY_JOB_TABS, budgetRange, jobStatusLabel } from '../../../lib/format';
+import { MY_JOB_TABS, budgetRange, jobDestination, jobPickup, jobStatusLabel } from '../../../lib/format';
 
 export default function CustomerMyJobs() {
   const { notice, busy, run } = useAction();
@@ -63,6 +63,22 @@ export default function CustomerMyJobs() {
                   {job.schedule ?? 'Flexible schedule'} • {job.offers?.length ?? 0} offer
                   {(job.offers?.length ?? 0) === 1 ? '' : 's'} received
                 </p>
+
+                {jobPickup(job) ? (
+                  <p className="job-row__meta">
+                    Pickup {job.address_detail ? `— ${job.address_detail}` : 'pinned on the map'}
+                  </p>
+                ) : null}
+
+                {jobDestination(job) ? (
+                  <p className="job-row__meta">
+                    Destination {job.destination_note ? `— ${job.destination_note}` : 'pinned on the map'}
+                  </p>
+                ) : null}
+
+                {job.points_adjusted_at ? (
+                  <p className="job-row__meta">Your helper adjusted the meeting point</p>
+                ) : null}
               </div>
 
               <div className="job-row__side">

@@ -201,6 +201,251 @@ class MarketplaceWorkflowTest extends TestCase
         $this->assertNotNull($response->json('data.id'));
     }
 
+    public function test_a_customer_can_pin_the_exact_pickup_point_of_a_job(): void
+    {
+        $customer = $this->customer();
+        $this->authenticate($customer, 'map-customer-token');
+
+        $response = $this->postJson('/api/v1/jobs', [
+            'category_id' => $this->categoryId(),
+            'location_id' => $this->locationId(),
+            'title' => 'Meet at the kiosk',
+            'description' => 'Meet me at the kiosk in front of the library.',
+            'difficulty' => 'easy',
+            'budget_min' => 15000,
+            'budget_max' => 25000,
+            'address_detail' => 'In front of the library entrance',
+            'pickup_latitude' => -6.9712345,
+            'pickup_longitude' => 107.6287654,
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('service_jobs', [
+            'id' => $response->json('data.id'),
+            'pickup_latitude' => -6.9712345,
+            'pickup_longitude' => 107.6287654,
+            'address_detail' => 'In front of the library entrance',
+        ]);
+
+        $this->assertSame(-6.9712345, $response->json('data.pickup_latitude'));
+        $this->assertSame(107.6287654, $response->json('data.pickup_longitude'));
+    }
+
+    public function test_a_pickup_point_needs_both_coordinates_and_stays_on_the_map(): void
+    {
+        $customer = $this->customer();
+        $this->authenticate($customer, 'broken-map-token');
+
+        $this->postJson('/api/v1/jobs', [
+            'category_id' => $this->categoryId(),
+            'location_id' => $this->locationId(),
+            'title' => 'Half a coordinate',
+            'description' => 'Only the latitude was sent.',
+            'difficulty' => 'easy',
+            'budget_min' => 15000,
+            'budget_max' => 25000,
+            'pickup_latitude' => -6.9712345,
+        ])->assertStatus(422)->assertJsonValidationErrors('pickup_longitude');
+
+        $this->postJson('/api/v1/jobs', [
+            'category_id' => $this->categoryId(),
+            'location_id' => $this->locationId(),
+            'title' => 'Off the planet',
+            'description' => 'The latitude is not on earth.',
+            'difficulty' => 'easy',
+            'budget_min' => 15000,
+            'budget_max' => 25000,
+            'pickup_latitude' => 120,
+            'pickup_longitude' => 107.6287654,
+        ])->assertStatus(422)->assertJsonValidationErrors('pickup_latitude');
+
+        $this->assertDatabaseMissing('service_jobs', ['title' => 'Half a coordinate']);
+        $this->assertDatabaseMissing('service_jobs', ['title' => 'Off the planet']);
+    }
+
+    public function test_a_customer_can_pin_both_the_pickup_and_the_destination_point(): void
+    {
+        $customer = $this->customer();
+        $this->authenticate($customer, 'delivery-customer-token');
+
+        $response = $this->postJson('/api/v1/jobs', [
+            'category_id' => $this->categoryId(),
+            'location_id' => $this->locationId(),
+            'title' => 'Deliver the parcel',
+            'description' => 'Deliver the parcel from the kiosk to the dormitory.',
+            'difficulty' => 'easy',
+            'budget_min' => 15000,
+            'budget_max' => 25000,
+            'address_detail' => 'In front of the library entrance',
+            'pickup_latitude' => -6.9712345,
+            'pickup_longitude' => 107.6287654,
+            'destination_latitude' => -6.9693480,
+            'destination_longitude' => 107.6281410,
+            'destination_note' => 'Dormitory B, second floor',
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('service_jobs', [
+            'id' => $response->json('data.id'),
+            'pickup_latitude' => -6.9712345,
+            'pickup_longitude' => 107.6287654,
+            'destination_latitude' => -6.9693480,
+            'destination_longitude' => 107.6281410,
+            'destination_note' => 'Dormitory B, second floor',
+        ]);
+
+        $this->assertSame(-6.9693480, $response->json('data.destination_latitude'));
+        $this->assertSame(107.6281410, $response->json('data.destination_longitude'));
+    }
+
+    public function test_a_destination_point_needs_both_coordinates(): void
+    {
+        $customer = $this->customer();
+        $this->authenticate($customer, 'broken-destination-token');
+
+        $this->postJson('/api/v1/jobs', [
+            'category_id' => $this->categoryId(),
+            'location_id' => $this->locationId(),
+            'title' => 'Half a destination',
+            'description' => 'Only the destination latitude was sent.',
+            'difficulty' => 'easy',
+            'budget_min' => 15000,
+            'budget_max' => 25000,
+            'destination_latitude' => -6.9693480,
+        ])->assertStatus(422)->assertJsonValidationErrors('destination_longitude');
+
+        $this->postJson('/api/v1/jobs', [
+            'category_id' => $this->categoryId(),
+            'location_id' => $this->locationId(),
+            'title' => 'Destination off the planet',
+            'description' => 'The destination longitude is not on earth.',
+            'difficulty' => 'easy',
+            'budget_min' => 15000,
+            'budget_max' => 25000,
+            'destination_latitude' => -6.9693480,
+            'destination_longitude' => 200,
+        ])->assertStatus(422)->assertJsonValidationErrors('destination_longitude');
+
+        $this->assertDatabaseMissing('service_jobs', ['title' => 'Half a destination']);
+        $this->assertDatabaseMissing('service_jobs', ['title' => 'Destination off the planet']);
+    }
+
+    public function test_the_assigned_helper_can_drag_the_meeting_point_to_the_exact_spot(): void
+    {
+        $customer = $this->customer();
+        $worker = $this->worker();
+        $job = $this->createJob($customer, [
+            'status' => 'accepted',
+            'pickup_latitude' => -6.9712345,
+            'pickup_longitude' => 107.6287654,
+            'destination_latitude' => -6.9693480,
+            'destination_longitude' => 107.6281410,
+        ]);
+        $this->createOffer($job, $worker, 30000, 'accepted');
+
+        $this->authenticate($worker, 'dragging-worker-token');
+
+        $this->patchJson("/api/v1/worker/jobs/{$job->id}/points", [
+            'pickup_latitude' => -6.9719000,
+            'pickup_longitude' => 107.6291000,
+            'destination_latitude' => -6.9693480,
+            'destination_longitude' => 107.6281410,
+        ])->assertOk()->assertJsonPath('data.pickup_latitude', -6.9719);
+
+        $this->assertDatabaseHas('service_jobs', [
+            'id' => $job->id,
+            'pickup_latitude' => -6.9719000,
+            'pickup_longitude' => 107.6291000,
+            'destination_latitude' => -6.9693480,
+            'points_adjusted_by' => $worker->id,
+        ]);
+    }
+
+    public function test_a_worker_who_is_not_the_assigned_helper_cannot_move_the_meeting_point(): void
+    {
+        $customer = $this->customer();
+        $assignedWorker = $this->worker();
+        $otherWorker = $this->worker();
+        $job = $this->createJob($customer, [
+            'status' => 'accepted',
+            'pickup_latitude' => -6.9712345,
+            'pickup_longitude' => 107.6287654,
+        ]);
+        $this->createOffer($job, $assignedWorker, 30000, 'accepted');
+
+        $this->authenticate($otherWorker, 'stranger-worker-token');
+
+        $this->patchJson("/api/v1/worker/jobs/{$job->id}/points", [
+            'pickup_latitude' => -6.9600000,
+            'pickup_longitude' => 107.6000000,
+        ])->assertStatus(403);
+
+        $this->assertDatabaseHas('service_jobs', [
+            'id' => $job->id,
+            'pickup_latitude' => -6.9712345,
+            'points_adjusted_by' => null,
+        ]);
+    }
+
+    public function test_the_assigned_helper_can_open_the_job_they_were_taken_on(): void
+    {
+        $customer = $this->customer();
+        $assignedWorker = $this->worker();
+        $otherWorker = $this->worker();
+        $job = $this->createJob($customer, ['status' => 'accepted']);
+        $this->createOffer($job, $assignedWorker, 30000, 'accepted');
+
+        $this->authenticate($assignedWorker, 'assigned-worker-token');
+
+        $this->getJson("/api/v1/jobs/{$job->id}")->assertOk()->assertJsonPath('data.id', $job->id);
+
+        $this->authenticate($otherWorker, 'other-worker-token');
+
+        $this->getJson("/api/v1/jobs/{$job->id}")->assertStatus(403);
+    }
+
+    public function test_any_helper_can_propose_a_meeting_point_while_the_job_is_still_open(): void
+    {
+        $customer = $this->customer();
+        $worker = $this->worker();
+        $job = $this->createJob($customer, [
+            'status' => 'open',
+            'pickup_latitude' => -6.9712345,
+            'pickup_longitude' => 107.6287654,
+            'destination_latitude' => -6.9693480,
+            'destination_longitude' => 107.6281410,
+        ]);
+
+        $this->authenticate($worker, 'browsing-worker-token');
+
+        $this->patchJson("/api/v1/worker/jobs/{$job->id}/points", [
+            'pickup_latitude' => -6.9725000,
+            'pickup_longitude' => 107.6295000,
+            'destination_latitude' => -6.9693480,
+            'destination_longitude' => 107.6281410,
+        ])->assertOk()->assertJsonPath('data.pickup_latitude', -6.9725);
+
+        $this->assertDatabaseHas('service_jobs', [
+            'id' => $job->id,
+            'pickup_latitude' => -6.9725000,
+            'points_adjusted_by' => $worker->id,
+        ]);
+    }
+
+    public function test_a_dragged_meeting_point_needs_both_coordinates(): void
+    {
+        $customer = $this->customer();
+        $worker = $this->worker();
+        $job = $this->createJob($customer, ['status' => 'accepted']);
+        $this->createOffer($job, $worker, 30000, 'accepted');
+
+        $this->authenticate($worker, 'half-dragged-worker-token');
+
+        $this->patchJson("/api/v1/worker/jobs/{$job->id}/points", [
+            'pickup_latitude' => -6.9712345,
+        ])->assertStatus(422)->assertJsonValidationErrors('pickup_longitude');
+
+        $this->assertDatabaseHas('service_jobs', ['id' => $job->id, 'points_adjusted_by' => null]);
+    }
+
     public function test_unverified_students_cannot_act_on_the_marketplace(): void
     {
         $pending = User::factory()->create([

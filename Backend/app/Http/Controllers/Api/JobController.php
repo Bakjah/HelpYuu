@@ -22,7 +22,7 @@ class JobController extends Controller
 
         $query = ServiceJob::with([
             'category:id,name,slug',
-            'location:id,name,code',
+            'location:id,name,code,latitude,longitude',
             'customer:id,name,nim',
         ])->withCount('offers')->latest();
 
@@ -78,6 +78,11 @@ class JobController extends Controller
             'estimated_duration' => ['nullable', 'string', 'max:60'],
             'customer_note' => ['nullable', 'string', 'max:1000'],
             'address_detail' => ['nullable', 'string', 'max:200'],
+            'pickup_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'pickup_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_latitude'],
+            'destination_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'destination_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:destination_latitude'],
+            'destination_note' => ['nullable', 'string', 'max:200'],
             'difficulty' => ['required', Rule::in(['easy', 'medium', 'hard'])],
             'budget_min' => ['required', 'integer', 'min:5000'],
             'budget_max' => ['required', 'integer', 'gte:budget_min'],
@@ -106,7 +111,7 @@ class JobController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Tugas berhasil diposting.',
-            'data' => $job->load(['category:id,name', 'location:id,name,code']),
+            'data' => $job->load(['category:id,name', 'location:id,name,code,latitude,longitude']),
         ], 201);
     }
 
@@ -133,7 +138,7 @@ class JobController extends Controller
     {
         $jobs = ServiceJob::with([
             'category:id,name,slug',
-            'location:id,name,code',
+            'location:id,name,code,latitude,longitude',
             'offers.worker:id,name,nim,rating_avg,rating_count',
             'payment:id,service_job_id,status,amount,method',
         ])
@@ -185,7 +190,7 @@ class JobController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => [
-                'job' => $job->load(['category:id,name', 'location:id,name,code']),
+                'job' => $job->load(['category:id,name', 'location:id,name,code,latitude,longitude']),
                 'offers' => $offers,
             ],
         ]);
@@ -250,7 +255,7 @@ class JobController extends Controller
                 ->where('status', 'accepted'))
             ->with([
                 'category:id,name,slug',
-                'location:id,name,code',
+                'location:id,name,code,latitude,longitude',
                 'customer:id,name',
                 'offers' => fn ($query) => $query
                     ->where('worker_id', $request->user()->id)
@@ -275,12 +280,8 @@ class JobController extends Controller
 
         $result = DB::transaction(function () use ($request, $job, $validated): array {
             $lockedJob = ServiceJob::query()->lockForUpdate()->findOrFail($job->id);
-            $isAssignedWorker = $lockedJob->offers()
-                ->where('worker_id', $request->user()->id)
-                ->where('status', 'accepted')
-                ->exists();
 
-            if (! $isAssignedWorker) {
+            if (! $lockedJob->isAssignedTo($request->user()->id)) {
                 return ['error' => 'Tugas ini bukan tugas aktif Anda.', 'code' => 403];
             }
 
@@ -315,7 +316,63 @@ class JobController extends Controller
     }
 
     /**
-     * A customer may read their own job, a worker may read an open job, an admin may read anything.
+     * A helper may fine-tune the meeting point: while the job is still up for
+     * grabs any helper can propose a spot, and once it is taken only the
+     * assigned helper keeps control of it.
+     */
+    public function updatePoints(Request $request, ServiceJob $job): JsonResponse
+    {
+        $validated = $request->validate([
+            'pickup_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'pickup_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_latitude'],
+            'destination_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'destination_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:destination_latitude'],
+        ]);
+
+        $result = DB::transaction(function () use ($request, $job, $validated): array {
+            $lockedJob = ServiceJob::query()->lockForUpdate()->findOrFail($job->id);
+            $isOpenForHelpers = $lockedJob->isOpenForOffers();
+
+            if (! $isOpenForHelpers && ! $lockedJob->isAssignedTo($request->user()->id)) {
+                return ['error' => 'Tugas ini bukan tugas aktif Anda.', 'code' => 403];
+            }
+
+            if (! $isOpenForHelpers && ! in_array($lockedJob->status, [ServiceJob::STATUS_ACCEPTED, ServiceJob::STATUS_IN_PROGRESS], true)) {
+                return ['error' => 'Titik pertemuan hanya bisa diubah saat tugas berjalan.', 'code' => 422];
+            }
+
+            $changes = [];
+            foreach (['pickup_latitude', 'pickup_longitude', 'destination_latitude', 'destination_longitude'] as $key) {
+                if (array_key_exists($key, $validated)) {
+                    $changes[$key] = $validated[$key];
+                }
+            }
+
+            $changes['points_adjusted_at'] = now();
+            $changes['points_adjusted_by'] = $request->user()->id;
+
+            $lockedJob->update($changes);
+
+            return ['job' => $lockedJob->fresh()];
+        });
+
+        if (isset($result['error'])) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $result['error'],
+            ], $result['code']);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Titik pertemuan berhasil diperbarui.',
+            'data' => $result['job'],
+        ]);
+    }
+
+    /**
+     * A customer may read their own job, a worker may read an open job or the
+     * job they were assigned, an admin may read anything.
      */
     private function authorizeJobAccess(Request $request, ServiceJob $job): void
     {
@@ -329,7 +386,7 @@ class JobController extends Controller
             return;
         }
 
-        if ($user->role === 'worker' && $job->isOpenForOffers()) {
+        if ($user->role === 'worker' && ($job->isOpenForOffers() || $job->isAssignedTo($user->id))) {
             return;
         }
 

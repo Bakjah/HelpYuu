@@ -1730,3 +1730,135 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Map ---------- */
+
+.pickup {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--divider);
+}
+
+.map-picker,
+.map-preview {
+  position: relative;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.map-picker__map,
+.map-preview__map {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--radius-md) - 1px);
+}
+
+.map-dot__pin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.map-dot__pin--campus {
+  background: var(--muted);
+  border: 2px solid var(--surface);
+}
+
+.map-dot__pin--pickup {
+  background: var(--brand);
+  border: 3px solid var(--surface);
+}
+
+.map-dot__pin--destination {
+  background: #16a34a;
+  border: 3px solid var(--surface);
+}
+
+@media (max-width: 900px) {
+  .map-picker {
+    height: 260px !important;
+  }
+}
+
+.detail-card__pickup {
+  margin-top: 18px;
+}
+
+.pickup__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pickup__targets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pickup__target {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pickup__target:hover {
+  border-color: var(--brand);
+}
+
+.pickup__target.is-active {
+  border-color: var(--brand);
+  background: rgba(199, 10, 41, 0.06);
+}
+
+.pickup__target-name {
+  font-weight: 600;
+}
+
+.pickup__target-state {
+  color: var(--muted);
+}
+
+.btn--compact {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.map-dot__pin--me {
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25);
+}
+
+.field__note--error {
+  color: var(--brand);
+}
+
+.pickup__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.job-card__link {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: underline;
+}

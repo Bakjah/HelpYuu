@@ -164,6 +164,77 @@ export const initials = (name = '') =>
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
 
+/**
+ * The pinned meeting point of a job, or null when the customer never set one.
+ */
+export const jobPickup = (job) => {
+  const lat = job?.pickup_latitude;
+  const lng = job?.pickup_longitude;
+
+  if (lat === null || lat === undefined || lng === null || lng === undefined) return null;
+
+  const point = { lat: Number(lat), lng: Number(lng) };
+
+  if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
+
+  return point;
+};
+
+/**
+ * The pinned end point of a job, or null when the customer never set one.
+ */
+export const jobDestination = (job) => {
+  const lat = job?.destination_latitude;
+  const lng = job?.destination_longitude;
+
+  if (lat === null || lat === undefined || lng === null || lng === undefined) return null;
+
+  const point = { lat: Number(lat), lng: Number(lng) };
+
+  if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return null;
+
+  return point;
+};
+
+/**
+ * Straight-line distance between two coordinates, in metres.
+ */
+export const distanceMeters = (from, to) => {
+  if (!from || !to) return null;
+
+  const lat1 = Number(from.lat);
+  const lng1 = Number(from.lng);
+  const lat2 = Number(to.lat);
+  const lng2 = Number(to.lng);
+
+  if (![lat1, lng1, lat2, lng2].every((value) => Number.isFinite(value))) return null;
+
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+  const earthRadius = 6371000;
+
+  const dLat = toRadians(lat2 - lat1);
+  const dLng = toRadians(lng2 - lng1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) * Math.sin(dLng / 2) ** 2;
+
+  return 2 * earthRadius * Math.asin(Math.sqrt(a));
+};
+
+/**
+ * "120 m" for short walks, "1.4 km" for longer ones.
+ */
+export const formatDistance = (meters) => {
+  const distance = Number(meters);
+
+  if (!Number.isFinite(distance)) return '—';
+
+  if (distance < 1000) return `${Math.round(distance / 10) * 10} m`;
+
+  return `${(distance / 1000).toFixed(1)} km`;
+};
+
 export const jobMeta = (job) => {
   const parts = [];
   const place = job.location?.short ?? job.location?.code;

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../../lib/api';
 import { useAction, useApiData } from '../../../hooks/useApiData';
+import { useGeolocation } from '../../../hooks/useGeolocation';
 import PageHeader from '../../../components/ui/PageHeader';
 import Field from '../../../components/ui/Field';
+import LocationPicker from '../../../components/ui/LocationPicker';
 import { rupiah } from '../../../lib/format';
 
 const DIFFICULTIES = [
@@ -32,8 +34,14 @@ export default function CustomerCreateJob() {
     route: '',
     estimated_duration: '',
     customer_note: '',
+    address_detail: '',
+    destination_note: '',
   });
   const [suggestion, setSuggestion] = useState(null);
+  const [pin, setPin] = useState(null);
+  const [drop, setDrop] = useState(null);
+  const [target, setTarget] = useState('pickup');
+  const { position: myLocation, status: locationStatus, error: locationError, locate } = useGeolocation();
 
   // The first category and location stand in until the user picks their own.
   const categoryId = form.category_id || (categories[0] ? String(categories[0].id) : '');
@@ -64,6 +72,52 @@ export default function CustomerCreateJob() {
 
   const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
 
+  // The pin follows the chosen campus until the customer moves it themselves.
+  const campusPoint = useMemo(() => {
+    const campus = locations.find((location) => String(location.id) === String(locationId));
+    if (campus?.latitude === null || campus?.latitude === undefined) return null;
+    if (campus?.longitude === null || campus?.longitude === undefined) return null;
+
+    const lat = Number(campus.latitude);
+    const lng = Number(campus.longitude);
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+    return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+  }, [locationId, locations]);
+
+  const pickupPoint = pin ?? campusPoint;
+  const destinationPoint = drop;
+
+  const handleCampusChange = (event) => {
+    setPin(null);
+    setForm((current) => ({ ...current, location_id: event.target.value }));
+  };
+
+  // The map drops a pin for whichever point the customer is setting.
+  const handlePick = (point) => {
+    if (target === 'destination') {
+      setDrop(point);
+      return;
+    }
+
+    setPin(point);
+  };
+
+  // Dropping the pin on the spot the customer is standing on right now.
+  const handleLocate = () => {
+    locate((point) => {
+      const spot = { lat: point.lat, lng: point.lng };
+
+      if (target === 'destination') {
+        setDrop(spot);
+        return;
+      }
+
+      setPin(spot);
+    });
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -81,6 +135,12 @@ export default function CustomerCreateJob() {
           route: form.route || null,
           estimated_duration: form.estimated_duration || null,
           customer_note: form.customer_note || null,
+          address_detail: form.address_detail || null,
+          pickup_latitude: pickupPoint?.lat ?? null,
+          pickup_longitude: pickupPoint?.lng ?? null,
+          destination_latitude: destinationPoint?.lat ?? null,
+          destination_longitude: destinationPoint?.lng ?? null,
+          destination_note: form.destination_note || null,
         }),
       'Tugas berhasil diposting.',
     );
@@ -126,7 +186,7 @@ export default function CustomerCreateJob() {
             </Field>
 
             <Field label="Campus location">
-              <select className="input" value={locationId} onChange={update('location_id')}>
+              <select className="input" value={locationId} onChange={handleCampusChange}>
                 {locations.map((location) => (
                   <option key={location.id} value={location.id}>
                     {location.name}
@@ -192,6 +252,78 @@ export default function CustomerCreateJob() {
                 placeholder="Anything they should know"
                 value={form.customer_note}
                 onChange={update('customer_note')}
+              />
+            </Field>
+          </div>
+
+          <div className="pickup">
+            <div className="pickup__head">
+              <p className="field__label">Pickup &amp; destination</p>
+
+              <button
+                type="button"
+                className="btn btn--outline btn--compact"
+                onClick={handleLocate}
+                disabled={locationStatus === 'locating'}
+              >
+                {locationStatus === 'locating' ? 'Mencari lokasi…' : 'Use my location'}
+              </button>
+            </div>
+
+            <div className="pickup__targets">
+              <button
+                type="button"
+                className={`pickup__target${target === 'pickup' ? ' is-active' : ''}`}
+                onClick={() => setTarget('pickup')}
+              >
+                <span className="pickup__target-name">Pickup point</span>
+                <span className="pickup__target-state">{pickupPoint ? 'pinned' : 'not set'}</span>
+              </button>
+
+              <button
+                type="button"
+                className={`pickup__target${target === 'destination' ? ' is-active' : ''}`}
+                onClick={() => setTarget('destination')}
+              >
+                <span className="pickup__target-name">Destination point</span>
+                <span className="pickup__target-state">
+                  {destinationPoint ? 'pinned' : 'not set'}
+                </span>
+              </button>
+            </div>
+
+            <p className="field__note">
+              Click the map to drop the {target === 'destination' ? 'destination' : 'pickup'} pin, or tap
+              one of the campus markers.
+            </p>
+
+            {locationError ? <p className="field__note field__note--error">{locationError}</p> : null}
+
+            <LocationPicker
+              locations={locations}
+              pickup={pickupPoint}
+              destination={destinationPoint}
+              onPick={handlePick}
+              userPosition={myLocation}
+            />
+
+            <Field label="Pickup note">
+              <input
+                className="input"
+                maxLength={200}
+                placeholder="e.g. In front of the GTU glass door"
+                value={form.address_detail}
+                onChange={update('address_detail')}
+              />
+            </Field>
+
+            <Field label="Destination note">
+              <input
+                className="input"
+                maxLength={200}
+                placeholder="e.g. Dormitory B, second floor"
+                value={form.destination_note}
+                onChange={update('destination_note')}
               />
             </Field>
           </div>

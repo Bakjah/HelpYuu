@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api';
 import { REFRESH_INTERVALS, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
-import { budgetRange, difficultyLabel } from '../../../lib/format';
+import { budgetRange, difficultyLabel, jobDestination, jobPickup } from '../../../lib/format';
+import { googleMapsUrl } from '../../../lib/maps';
 
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 const SORT_OPTIONS = [
@@ -106,26 +107,58 @@ export default function WorkerFindJobs() {
       </div>
 
       <div className="job-grid">
-        {visibleJobs.map((job) => (
-          <article key={job.id} className="job-card">
-            <p className="job-card__category">{job.category?.name ?? '—'}</p>
-            <h3 className="job-card__title">{job.title}</h3>
-            <p className="job-card__meta">
-              {job.location?.code} • {job.schedule ?? 'Flexible schedule'}
-            </p>
+        {visibleJobs.map((job) => {
+          const pickup = jobPickup(job);
 
-            <div className="job-card__figures">
-              <span className="job-card__difficulty">{difficultyLabel(job.difficulty)}</span>
-              <span className="job-card__budget">{budgetRange(job.budget_min, job.budget_max, 'short')}</span>
-            </div>
+          return (
+            <article key={job.id} className="job-card">
+              <p className="job-card__category">{job.category?.name ?? '—'}</p>
+              <h3 className="job-card__title">{job.title}</h3>
+              <p className="job-card__meta">
+                {job.location?.code} • {job.schedule ?? 'Flexible schedule'}
+              </p>
 
-            <div className="job-card__action">
-              <Link className="btn btn--primary" to={`/portal/worker/jobs/${job.id}`}>
-                View details
-              </Link>
-            </div>
-          </article>
-        ))}
+              {pickup ? (
+                <p className="job-card__meta">
+                  Exact pickup point pinned{' '}
+                  <a
+                    className="job-card__link"
+                    href={googleMapsUrl(pickup)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open in Google Maps
+                  </a>
+                </p>
+              ) : null}
+
+              {jobDestination(job) ? (
+                <p className="job-card__meta">
+                  Delivery destination pinned{' '}
+                  <a
+                    className="job-card__link"
+                    href={googleMapsUrl(jobDestination(job))}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open in Google Maps
+                  </a>
+                </p>
+              ) : null}
+
+              <div className="job-card__figures">
+                <span className="job-card__difficulty">{difficultyLabel(job.difficulty)}</span>
+                <span className="job-card__budget">{budgetRange(job.budget_min, job.budget_max, 'short')}</span>
+              </div>
+
+              <div className="job-card__action">
+                <Link className="btn btn--primary" to={`/portal/worker/jobs/${job.id}`}>
+                  View details
+                </Link>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </>
   );

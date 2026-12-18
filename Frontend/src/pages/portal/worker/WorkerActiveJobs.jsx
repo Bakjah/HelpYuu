@@ -1,7 +1,8 @@
+import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api';
 import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
 import PageHeader from '../../../components/ui/PageHeader';
-import { jobStatusLabel, rupiah } from '../../../lib/format';
+import { jobDestination, jobPickup, jobStatusLabel, rupiah } from '../../../lib/format';
 
 export default function WorkerActiveJobs() {
   const { notice, busy, run } = useAction();
@@ -55,10 +56,26 @@ export default function WorkerActiveJobs() {
                   <p className="job-row__meta">
                     Agreed price {rupiah(price)} • {job.schedule ?? 'Flexible schedule'}
                   </p>
+
+                  {jobPickup(job) ? (
+                    <p className="job-row__meta">
+                      Pickup {job.address_detail ? `— ${job.address_detail}` : 'pinned on the map'}
+                    </p>
+                  ) : null}
+
+                  {jobDestination(job) ? (
+                    <p className="job-row__meta">
+                      Destination {job.destination_note ? `— ${job.destination_note}` : 'pinned on the map'}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="job-row__side">
                   <span className="badge badge--muted">{jobStatusLabel(job.status)}</span>
+
+                  <Link className="btn btn--outline" to={`/portal/worker/jobs/${job.id}`}>
+                    Open details
+                  </Link>
 
                   {job.payment?.method === 'cash' && job.payment?.status === 'pending' ? (
                     <button

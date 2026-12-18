@@ -19,9 +19,16 @@
       })
         .then((response) => response.json())
         .then((payload) => {
+          if (!payload?.token) {
+            document.body.textContent = `seed failed: ${payload?.message ?? 'no token returned'}`;
+            return;
+          }
           localStorage.setItem('helpyuu.token', payload.token);
           localStorage.setItem('helpyuu.session', JSON.stringify(payload.data));
           window.location.replace(params.get('to') || '/worker/overview');
+        })
+        .catch((error) => {
+          document.body.textContent = `seed failed: ${error.message}`;
         });
     </script>
   </body>

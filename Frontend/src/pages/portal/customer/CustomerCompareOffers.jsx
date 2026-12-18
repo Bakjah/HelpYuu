@@ -2,8 +2,20 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../../lib/api';
 import { REFRESH_INTERVALS, useAction, useApiData } from '../../../hooks/useApiData';
+import { useGeolocation } from '../../../hooks/useGeolocation';
 import PageHeader from '../../../components/ui/PageHeader';
-import { budgetRange, customerOfferStatusLabel, formatRating, rupiah } from '../../../lib/format';
+import LocationPreview from '../../../components/ui/LocationPreview';
+import {
+  budgetRange,
+  customerOfferStatusLabel,
+  distanceMeters,
+  formatDistance,
+  formatRating,
+  jobDestination,
+  jobPickup,
+  rupiah,
+} from '../../../lib/format';
+import { googleMapsDirectionsUrl, googleMapsUrl } from '../../../lib/maps';
 
 export default function CustomerCompareOffers() {
   const { id } = useParams();
@@ -13,9 +25,14 @@ export default function CustomerCompareOffers() {
   const [counterFor, setCounterFor] = useState(null);
   const [counterPrice, setCounterPrice] = useState('');
   const [counterBody, setCounterBody] = useState('');
+  const { position: myLocation, status: locationStatus, error: locationError, locate } = useGeolocation();
 
   const job = data?.job;
   const offers = data?.offers ?? [];
+  const pickup = jobPickup(job);
+  const destination = jobDestination(job);
+  const pinDistance = distanceMeters(myLocation, pickup);
+  const tripDistance = distanceMeters(pickup, destination);
 
   const handleAccept = async (offer) => {
     const payload = await run(() => api.acceptOffer(offer.id), 'Penawaran diterima.');
@@ -60,6 +77,101 @@ export default function CustomerCompareOffers() {
       />
 
       {notice ? <div className={`notice notice--${notice.type}`}>{notice.text}</div> : null}
+
+      {job ? (
+        <section className="panel panel--pad">
+          <div className="pickup__head">
+            <h3 className="panel__title">Pickup &amp; destination</h3>
+
+            <button
+              type="button"
+              className="btn btn--outline btn--compact"
+              onClick={() => locate()}
+              disabled={locationStatus === 'locating'}
+            >
+              {locationStatus === 'locating' ? 'Mencari lokasi…' : 'Show my location'}
+            </button>
+          </div>
+
+          <p className="detail-card__subtitle">
+            {pickup
+              ? 'You pinned this spot on the map — helpers meet you here.'
+              : 'No exact spot pinned — helpers meet at the campus location.'}
+          </p>
+
+          <LocationPreview
+            location={job.location}
+            pickup={pickup}
+            destination={destination}
+            userPosition={myLocation}
+            note={job.address_detail}
+            height={240}
+          />
+
+          {pinDistance !== null ? (
+            <p className="field__note">
+              You are {formatDistance(pinDistance)} away from the pinned spot.
+            </p>
+          ) : null}
+
+          {tripDistance !== null ? (
+            <p className="field__note">
+              The trip is about {formatDistance(tripDistance)} from the pickup point to the destination.
+            </p>
+          ) : null}
+
+          {job.points_adjusted_at ? (
+            <p className="field__note">
+              Your helper adjusted the meeting point — check the pin before you head out.
+            </p>
+          ) : null}
+
+          {locationError ? <p className="field__note field__note--error">{locationError}</p> : null}
+
+          {pickup || destination ? (
+            <div className="pickup__links">
+              {pickup ? (
+                <a
+                  className="btn btn--outline btn--compact"
+                  href={googleMapsUrl(pickup)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open pickup in Google Maps
+                </a>
+              ) : null}
+
+              {destination ? (
+                <a
+                  className="btn btn--outline btn--compact"
+                  href={googleMapsUrl(destination)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open destination in Google Maps
+                </a>
+              ) : null}
+
+              {pickup && destination ? (
+                <a
+                  className="btn btn--outline btn--compact"
+                  href={googleMapsDirectionsUrl(pickup, destination)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Directions pickup → destination
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+
+          {job.address_detail ? <p className="detail-card__note">{job.address_detail}</p> : null}
+
+          {job.destination_note ? (
+            <p className="detail-card__note">Destination — {job.destination_note}</p>
+          ) : null}
+        </section>
+      ) : null}
 
       {offers.length === 0 ? (
         <section className="panel panel--pad">

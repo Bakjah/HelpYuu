@@ -32,11 +32,45 @@ class ServiceJob extends Model
         'estimated_duration',
         'customer_note',
         'address_detail',
+        'pickup_latitude',
+        'pickup_longitude',
+        'destination_latitude',
+        'destination_longitude',
+        'destination_note',
+        'points_adjusted_at',
+        'points_adjusted_by',
         'difficulty',
         'budget_min',
         'budget_max',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'pickup_latitude' => 'float',
+            'pickup_longitude' => 'float',
+            'destination_latitude' => 'float',
+            'destination_longitude' => 'float',
+            'points_adjusted_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * True once the customer pinned the exact meeting point on the map.
+     */
+    public function hasPickupPoint(): bool
+    {
+        return $this->pickup_latitude !== null && $this->pickup_longitude !== null;
+    }
+
+    /**
+     * True once the customer pinned where the task has to end.
+     */
+    public function hasDestinationPoint(): bool
+    {
+        return $this->destination_latitude !== null && $this->destination_longitude !== null;
+    }
 
     public function customer(): BelongsTo
     {
@@ -71,6 +105,18 @@ class ServiceJob extends Model
     public function isOpenForOffers(): bool
     {
         return in_array($this->status, [self::STATUS_OPEN, self::STATUS_NEGOTIATING], true);
+    }
+
+    /**
+     * True for the helper whose offer was accepted — the only worker allowed
+     * to open the job and to fine-tune the meeting point.
+     */
+    public function isAssignedTo(int $workerId): bool
+    {
+        return $this->offers()
+            ->where('worker_id', $workerId)
+            ->where('status', 'accepted')
+            ->exists();
     }
 
     /**

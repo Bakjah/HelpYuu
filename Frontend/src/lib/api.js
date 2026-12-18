@@ -153,6 +153,8 @@ export const api = {
   workerStats: () => request('/worker/stats'),
   updateWorkerJobStatus: (jobId, status) =>
     request(`/worker/jobs/${jobId}/status`, { method: 'PATCH', body: { status } }),
+  updateJobPoints: (jobId, points) =>
+    request(`/worker/jobs/${jobId}/points`, { method: 'PATCH', body: points }),
 
   // Wallet
   workerWallet: () => request('/worker/wallet'),

@@ -76,7 +76,7 @@ class OfferController extends Controller
     {
         $offers = Offer::with([
             'job:id,title,status,location_id,customer_id',
-            'job.location:id,name,code',
+            'job.location:id,name,code,latitude,longitude',
             'job.customer:id,name',
         ])
             ->where('worker_id', $request->user()->id)
@@ -103,7 +103,7 @@ class OfferController extends Controller
                 'job:id,title,status,budget_min,budget_max,customer_id,category_id,location_id',
                 'job.customer:id,name,nim',
                 'job.category:id,name',
-                'job.location:id,name,code',
+                'job.location:id,name,code,latitude,longitude',
                 'messages.sender:id,name,role',
             ]),
         ]);
